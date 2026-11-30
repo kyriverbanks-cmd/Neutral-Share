@@ -2289,11 +2289,20 @@ function coachFor(text){
   function hitsMatch(l){ const lt = " "+((l.title||"")+" "+(l.text||"")).toLowerCase()+" "; return hits.some(h=>!h.red && h.words.some(w=>w.length>=5 && lt.includes(w))); }
   return {hits, gear, learn};
 }
-function coachHtml(text){
+function coachTop(text){
+  const {hits} = coachFor(text); const red = hits.find(h=>h.red); const nx = hits.find(h=>h.next); const topics = hits.filter(h=>!h.red).map(h=>h.title);
+  let out = "";
+  if(red) out += `<div style="background:color-mix(in srgb,var(--bad) 12%,transparent);border-radius:10px;padding:10px;margin-bottom:8px"><b style="color:var(--bad)">Possible warning signs.</b> <span class="small">Oxygen, lie flat, call DAN or EMS. No more diving until a diving doctor clears you.</span><div style="margin-top:6px"><button type="button" class="btn slim" style="background:var(--bad);color:#fff" data-tab="emergency">Open SOS</button></div></div>`;
+  if(nx) out += `<div style="font-size:16px;line-height:1.35"><span class="small muted" style="display:block;text-transform:uppercase;letter-spacing:.05em;font-weight:700">Next dive</span><b>${esc(nx.next)}</b></div>`;
+  if(topics.length) out += `<div class="small muted" style="margin-top:6px">Tips on: ${esc(topics.slice(0,4).join(", "))}</div>`;
+  if(!out) out = `<div class="small">No topic spotted. Add detail (weighting, buoyancy, air, a gear name) or tap <b>Ask Claude</b> for a fuller answer.</div>`;
+  return out;
+}
+function coachHtml(text, detailOnly){
   const {hits, gear, learn} = coachFor(text);
   const red = hits.find(h=>h.red);
   const parts = [];
-  if(red) parts.push(`<div style="border-left:3px solid var(--bad);padding-left:8px"><b style="color:var(--bad)">${esc(red.title)}</b><ul>${red.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn slim" style="background:var(--bad);color:#fff" data-tab="emergency">Open SOS</button></div>`);
+  if(red && !detailOnly) parts.push(`<div style="border-left:3px solid var(--bad);padding-left:8px"><b style="color:var(--bad)">${esc(red.title)}</b><ul>${red.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn slim" style="background:var(--bad);color:#fff" data-tab="emergency">Open SOS</button></div>`);
   hits.filter(h=>!h.red).slice(0,4).forEach(h=> parts.push(`<div><b>${esc(h.title)}</b><ul>${h.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`));
   if(hits.some(h=>h.k==="weight") && S.wbase && (S.wbase.pockets||S.wbase.trim)){
     const tot = (S.wbase.pockets||0)+(S.wbase.trim||0);
@@ -2303,8 +2312,8 @@ function coachHtml(text){
     parts.push(`<div><b>${esc(g.name||g.type)}</b><br><span class="small">${d? (d.days<0? "Service overdue since "+esc(fmtD(d.due))+"." : "Service due "+esc(fmtD(d.due))+".") : (+g.every>0? "No service date recorded." : "")} ${g.log&&g.log.length? g.log.length+" earlier note"+(g.log.length>1?"s":"")+" on file." : ""}</span>${gd&&!gd.hidden? ` <button type="button" class="btn slim ghost" data-act="mkGuideGo" data-v="${gd.id}">Open guide</button>` : ""}</div>`); });
   if(learn.length) parts.push(`<div><b>Related learnings you saved</b><ul>${learn.map(l=>`<li>${esc(l.title)}${l.cue?` <span class="muted">(cue: ${esc(l.cue)})</span>`:""}</li>`).join("")}</ul></div>`);
   const nx = hits.find(h=>h.next);
-  if(nx) parts.push(`<div><b>One change for next dive:</b> ${esc(nx.next)}</div>`);
-  if(!parts.length) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>Ask Claude</b> for a fuller answer.</div>`);
+  if(nx && !detailOnly) parts.push(`<div><b>One change for next dive:</b> ${esc(nx.next)}</div>`);
+  if(!parts.length && !detailOnly) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>Ask Claude</b> for a fuller answer.</div>`);
   return parts.join("");
 }
 function claudeOne(n){
@@ -2395,7 +2404,7 @@ function viewToday(){
     <button type="button" class="btn slim ghost" data-tab="dive">Log a dive (optional)</button>
   </div></div>`;
 }
-let NI = {imp:false, reply:null, q:"", topic:"", scope:"diary", res:[]};
+let NI = {imp:false, reply:null, q:"", topic:"", scope:"diary", res:[], open:{}, just:null};
 function appSearch(q){
   const terms = String(q||"").toLowerCase().split(/\s+/).filter(Boolean); if(!terms.length) return [];
   const out = [], add = (area, title, text, go)=>{ const hay = (title+" "+text).toLowerCase(); if(terms.every(t=>hay.includes(t))){ const low = String(text).toLowerCase(); let i = -1; terms.forEach(t=>{ const j = low.indexOf(t); if(j>=0 && (i<0||j<i)) i = j; }); out.push({area, title, snip: i<0? String(text).slice(0,110) : (i>40?"\u2026":"")+String(text).slice(Math.max(0,i-40), Math.max(0,i-40)+130), go}); } };
@@ -2473,18 +2482,23 @@ function importCode(raw){
 }
 function viewNotes(){
   const all = (S.inbox||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0) || String(b.t).localeCompare(String(a.t))), open = all.filter(n=>!n.filed);
-  const dests = noteDests();
+  const dests = noteDests(); const newest = all.length? all[0].id : null;
   const item = n => { const sug = n.dest || noteSuggest(n.text);
     const ks = coachFor(n.text).hits.map(h=>h.k).join(" ");
     const srch = (n.text+" "+(n.claude||"")+" "+fmtD(n.t)+" "+(n.filed?n.filed.label:"")).toLowerCase();
     return `<div class="section" style="margin-bottom:18px" data-entry="1" data-k="${esc(ks)}" data-s="${esc(srch)}">
       <div class="small muted" style="text-align:right">${esc(fmtD(n.t))}${n.ts?" · "+hm(n.ts):""}</div>
       <div style="margin-left:15%;background:color-mix(in srgb,var(--accent) 14%,var(--panel,#fff));border-radius:14px 14px 4px 14px;padding:10px 12px">${esc(n.text).replace(/\n/g,"<br>")}</div>
-      <div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px"><div class="muted" style="margin-bottom:4px">Coach</div>${coachHtml(n.text)}</div>
+      ${(()=>{ const open = !!NI.open[n.id]; const det = coachHtml(n.text, true);
+        return `<div class="panel" id="coach-${n.id}" style="margin-right:4%;margin-top:8px;border-radius:14px 14px 14px 4px;border-left:5px solid var(--accent);${n.id===NI.just?"box-shadow:0 0 0 2px var(--accent);":""}">
+          <div class="spread" style="margin-bottom:6px"><b style="font-size:15px">⚑ Coach</b>${det? `<button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="coachToggle" data-v="${n.id}">${open?"Hide tips":"Show tips"}</button>`:""}</div>
+          ${coachTop(n.text)}
+          ${open && det? `<div class="small" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${det}</div>` : ""}
+        </div>`; })()}
       ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">Claude</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
       ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Paste Claude's answer here">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save reply</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-        <button type="button" class="btn slim ghost" data-act="jrAsk" data-v="${n.id}">Ask Claude</button>
+        <button type="button" class="btn slim" data-act="jrAsk" data-v="${n.id}">Ask Claude</button>
         <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit Claude's reply":"Add Claude's reply"}</button>
         <button type="button" class="btn slim ghost" data-act="noteDel" data-v="${n.id}">${armed==="nd"+n.id?"Tap again to delete":"Delete"}</button>
       </div>
@@ -3053,7 +3067,7 @@ document.addEventListener("click", async e=>{
     case "gpRestore": S.hiddenGuides = (S.hiddenGuides||[]).filter(x=>x!==v); GPROMPT = null; save(); render(); toast("Guide restored"); break;
     case "gpCreate": { const x = (S.gear||[]).find(y=>y.id===v); if(x){ GED = newGuideFrom(x); GPROMPT = null; GE = null; GLE = false; MKS.guide = null; MKS.sec = null; render(); window.scrollTo(0,0); } break; }
     case "ack": S.ack = 1; save(); render(); window.scrollTo(0,0); break;
-    case "noteAdd": { const el = $("#noteText"); const t = el? el.value.trim() : ""; if(!t){ toast("Type a note first"); break; } S.inbox = S.inbox||[]; S.inbox.push({id:uid(), t:today(), ts:Date.now(), text:t}); if(v==="today") tab = "notes"; save(); render(); window.scrollTo(0,0); toast("Entry added"); break; }
+    case "noteAdd": { const el = $("#noteText"); const t = el? el.value.trim() : ""; if(!t){ toast("Type a note first"); break; } S.inbox = S.inbox||[]; { const nid = uid(); S.inbox.push({id:nid, t:today(), ts:Date.now(), text:t}); tab = "notes"; NI.scope = "diary"; NI.q = ""; NI.topic = ""; NI.just = nid; save(); render(); setTimeout(()=>{ const c = document.getElementById("coach-"+nid); if(c) window.scrollTo({top: c.getBoundingClientRect().top + window.scrollY - 90, behavior:"smooth"}); }, 60); setTimeout(()=>{ NI.just = null; const c = document.getElementById("coach-"+nid); if(c) c.style.boxShadow = ""; }, 4000); toast("Coach reply below"); } break; }
     case "noteFile": { const n = (S.inbox||[]).find(x=>x.id===v); const sel = document.querySelector(`[data-nd="${v}"]`); if(n && sel){ if(fileTo(sel.value, n.text)){ n.filed = {dest:sel.value, label:destLabel(sel.value), at:today()}; save(); render(); toast("Filed to "+destLabel(sel.value)); } } break; }
     case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
@@ -3071,6 +3085,7 @@ document.addEventListener("click", async e=>{
     case "bcGroup": BC_OPEN[v] = !BC_OPEN[v]; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
     case "bcReset": S.bc = {}; save(); render(); window.scrollTo(0,0); toast("Checks reset"); break;
     case "diaryTopic": NI.topic = v; render(); break;
+    case "coachToggle": { NI.open[v] = !NI.open[v]; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a Claude chat."); }catch(err){ prompt("Copy this text", t); } NI.reply = v; render(); break; }
     case "jrReplyToggle": NI.reply = v || null; render(); break;
     case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Reply saved"); } break; }
