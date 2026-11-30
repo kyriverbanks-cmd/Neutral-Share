@@ -110,12 +110,14 @@ td.n{font-family:var(--mono);text-align:right}
 th.n{text-align:right}
 .banner{margin-top:12px;background:var(--warn-soft);color:var(--ink);border-radius:9px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .aibox{white-space:pre-wrap;font-size:15px;background:var(--ground);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:44px}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(11,1fr)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(8,1fr)}
 .tabs button{border:0;background:none;padding:6px 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:700;letter-spacing:0;color:var(--muted);cursor:pointer}
 .tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{color:var(--accent)}
-.tabs button{font-size:8.6px;letter-spacing:-.1px}
-.tabs svg{width:21px;height:21px}
+.tabs button{font-size:9.5px;letter-spacing:0}
+.tabs svg{width:22px;height:22px}
+.fold-h{cursor:pointer;user-select:none;-webkit-user-select:none}
+.fold-h .chev{float:right;font-size:15px;color:var(--muted);margin-left:8px}
 .tabs button.sostab,.tabs button.sostab.on{color:var(--bad);font-weight:800}
 .tabs button.sostab.on{background:color-mix(in srgb,var(--bad) 12%,transparent);border-radius:8px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:20}
@@ -212,21 +214,18 @@ ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 <div class="wrap">
   <header class="top">
     <div class="brand"><i></i>NEUTRAL<small>dive coach</small></div>
-    <div class="hdr-r"><button class="unitbtn" id="unitBtn" type="button"></button></div>
+    <div class="hdr-r" style="display:flex;gap:8px;align-items:center"><button class="unitbtn" id="unitBtn" type="button"></button></div>
   </header>
   <div id="bannerSlot"></div>
   <main id="view"></main>
 </div>
 <nav class="tabs" id="tabs">
-  <button type="button" data-tab="dive"><svg viewBox="0 0 24 24"><path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M12 3v8m-3-3 3 3 3-3"/></svg>Dive</button>
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+  <button type="button" data-tab="notes"><svg viewBox="0 0 24 24"><path d="M5 5h14v11H9l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>Diary</button>
   <button type="button" data-tab="coach"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Coach</button>
   <button type="button" data-tab="weight"><svg viewBox="0 0 24 24"><path d="M9 7a3 3 0 0 1 6 0"/><path d="M6.5 9h11l2 11h-15z"/><path d="M10 14h4"/></svg>Weight</button>
-  <button type="button" data-tab="log"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h8M8 7h5"/></svg>Log</button>
-  <button type="button" data-tab="signals"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6"/><path d="M11 10V4a1.5 1.5 0 0 1 3 0v6"/><path d="M14 10V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 16.5L3.5 13a1.5 1.5 0 0 1 2.8-1L8 14"/></svg>Signals</button>
-  <button type="button" data-tab="nitrox"><svg viewBox="0 0 24 24"><rect x="8" y="6" width="8" height="15" rx="3"/><path d="M10 6V3h4v3M8 11h8"/></svg>Nitrox</button>
-  <button type="button" data-tab="terms"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6M9 11h6"/></svg>Convert</button>
-  <button type="button" data-tab="skills"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Skills</button>
   <button type="button" data-tab="gear"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3.5h6V6M9 18v2.5h6V18M18 10h2M18 14h2"/></svg>Gear</button>
+  <button type="button" data-tab="signals" data-bar="ref"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7h6M9 10h6"/></svg>Reference</button>
   <button type="button" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Me</button>
   <button type="button" data-tab="emergency" class="sostab"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 9v5M12 17v.5"/></svg>SOS</button>
 </nav>
@@ -305,6 +304,49 @@ const SORTED = [
   ["E","Equalize","First equalization, and lift the inflator hose ready to dump"],
   ["D","Descend","Begin a controlled descent"]
 ];
+const CHECKS = [
+  {g:"bwraf", h:"Buddy check · BWRAF", note:"Kitted up. Check your own gear, then your buddy's, hands on, item by item.", items:[
+    ["b1","B","BCD","Power inflate, then dump through each valve and the hose. Oral inflation works. No hiss. Hose clicked on. Tank band tight: the tank doesn't slip when lifted by the valve."],
+    ["b2","W","Weights","Right amount for this suit, tank and water. Pockets locked in or belt with a clear right-hand release. Show each other how to drop them."],
+    ["b3","R","Releases","Every buckle, clip and shoulder release fastened and found by touch. Show your buddy where yours are. Gauges and hoses clipped, nothing dangling."],
+    ["b4","A","Air","Valve fully open. Watch the pressure while taking 3 breaths from each second stage: the needle stays steady. Full pressure confirmed. Alternate air in reach, between chin and rib cage. Air tastes clean."],
+    ["b5","F","Final OK","Mask, fins, computer on, SMB and cutter reachable, light if needed, hoses tucked. Look your buddy over head to fins. Then thumbs-up."]]},
+  {g:"plan", h:"Agree the plan", note:"Before you kit up, with your buddy and the guide's briefing.", items:[
+    ["p1","1","Depth and time","Maximum depth and bottom time agreed, inside both computers' no-stop limits and both divers' training."],
+    ["p2","2","Gas plan","Start pressure checked. Agree the turn pressure and surfacing with at least 50 bar (700 psi)."],
+    ["p3","3","Route and exits","Entry and exit points, direction, current, and how you'll navigate back."],
+    ["p4","4","Team positions","Who leads, which side your buddy swims, and that you stay within reach."],
+    ["p5","5","Signals","Review OK, problem, low on air, out of air, share air, ascend, turn, hold, and how you'll show pressure."],
+    ["p6","6","Lost buddy","Look around for no more than 1 minute, then ascend slowly, safety stop if needed, and meet at the surface."],
+    ["p7","7","Out of air","Who donates, which second stage (long hose or octopus), and where each of you carries it."],
+    ["p8","8","Computers and gas","Computers on, same gas mix set; nitrox analyzed, labeled, maximum depth known. Conservatism and safety stop agreed."],
+    ["p9","9","Emergency plan","Where the oxygen kit and first aid are, how to call for help, nearest chamber. SOS tab has the numbers."],
+    ["p10","10","Fit to dive","Feeling well, ears clear, rested, hydrated, no alcohol or new medication. Anyone can call the dive, no questions asked."]]},
+  {g:"entry", h:"At the entry point", note:"Last look before you go in.", items:[
+    ["e1","1","Valve open","Check the tank valve is fully open again. Someone may have touched it."],
+    ["e2","2","Surface buoyancy","BCD partly inflated so you float on entry."],
+    ["e3","3","Mask and reg","Mask on and defogged, regulator in your mouth or in hand for the entry."],
+    ["e4","4","Entry clear","Water below is clear of people and boats. Hold mask and reg for the giant stride or back-roll."],
+    ["e5","5","Regroup","At the surface: OK signals, buddy beside you, then the descent checks."]]},
+  {g:"sorted", h:"Descent · SORTED", note:"On the surface, in order. Don't drop until S-O-R-T-E are done.", items: SORTED.map((x,i)=>["s"+(i+1), x[0], x[1], x[2]])}
+];
+let BC_OPEN = {};
+function checksHtml(compact){
+  const done = S.bc || {}, all = CHECKS.reduce((a,g)=>a+g.items.length,0), n = CHECKS.reduce((a,g)=>a+g.items.filter(it=>done[it[0]]).length,0);
+  return `<div class="section"><div class="spread"><span class="small muted">${n} of ${all} done</span><button type="button" class="btn slim ghost" data-act="bcReset">Reset for next dive</button></div></div>` +
+  CHECKS.map(g=>{ const gd = g.items.filter(it=>done[it[0]]).length;
+    const open = !!BC_OPEN[g.g], full = gd===g.items.length;
+    return `<div class="section" style="margin-bottom:8px"><button type="button" class="panel" data-act="bcGroup" data-v="${g.g}" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;font:inherit;color:inherit;${g.g==="bwraf"?"border:2px solid var(--deep)":""}">
+        <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(g.h)}</b><br><span class="small muted">${esc(g.note)}</span></span>
+        <span class="pill ${full?"good":""}" style="flex:none">${gd}/${g.items.length}</span><span style="flex:none;font-size:18px">${open?"▴":"▾"}</span></button>
+      ${open? `<div class="panel chkgroup" style="margin-top:6px">${g.items.map(([id,l,t,x])=>`<button type="button" class="chk ${done[id]?"on":""}" data-act="bcTick" data-v="${id}"><span class="letter">${done[id]?"✓":esc(l)}</span><span><b>${esc(t)}</b><span class="d">${esc(x)}</span></span></button>`).join("")}</div>` : ""}</div>`; }).join("");
+}
+function viewBuddy(){
+  return `<div class="section spread"><h1>Predive and buddy checks</h1><button type="button" class="btn slim ghost" data-tab="dive">Done</button></div>
+  <div class="section"><p class="small muted">Tap each item as you complete it. A guide to the usual checks only: follow your training and the operator's briefing.</p></div>
+  ${checksHtml()}
+  <div class="section"><div class="spread"><h3>Signals</h3><button type="button" class="btn slim ghost" data-tab="signals">All signals</button></div></div>`;
+}
 const TERMS = [
   ["ata","Atmospheres absolute","Total pressure on you: 1 ata at the surface plus 1 for every 10 m of seawater (33 ft)."],
   ["AGE","Arterial gas embolism","Gas bubbles in the arteries, usually from holding your breath on ascent. A medical emergency."],
@@ -500,7 +542,28 @@ const SIGNALS = [
   ["turtle","Marine life","Turtle","One flat hand on the back of the other, thumbs rotating like flippers.",""],
   ["shark","Marine life","Shark","Flat hand held vertically on the forehead like a fin.",""],
   ["ray","Marine life","Ray","Both hands flat, thumbs crossed, fingers waving like wings.",""],
-  ["octo","Marine life","Octopus","Fingers hanging down from a cupped hand, wiggled.",""]
+  ["octo","Marine life","Octopus","Fingers hanging down from a cupped hand, wiggled.",""],
+  ["school","Marine life","Fish / school of fish","Flat hand, fingers together, swimming forward with a side-to-side wiggle.",""],
+  ["moray","Marine life","Moray eel","Hand flat and sideways, thumb underneath, opening and closing like a mouth.",""],
+  ["grouper","Marine life","Grouper","Thumb and fingers spread wide apart like a big open mouth.",""],
+  ["frog","Marine life","Frogfish","Closed fist with the index finger wiggling above it, like its lure.","Often hard to spot: point it out slowly."],
+  ["puffer","Marine life","Pufferfish","Both hands cupped together like a ball, then pushed outward to puff up.",""],
+  ["barracuda","Marine life","Barracuda","Flat hand held sideways, chopped up and down in front of you.",""],
+  ["nudi","Marine life","Nudibranch","One hand flat; two fingers of the other hand standing on its back like little horns.",""],
+  ["shrimp","Marine life","Shrimp","Two fingers pointed forward and flicked like feelers.",""],
+  ["crab","Marine life","Crab","Both hands as claws, pinching thumb and fingers.",""],
+  ["lobster","Marine life","Lobster","Both hands raised, two fingers each, flicked back like long antennae.",""],
+  ["seahorse","Marine life","Seahorse","Index finger bent like a hook, bobbed up and down.",""],
+  ["manta","Marine life","Manta ray","Both arms out wide, flapped slowly like big wings.",""],
+  ["eagle","Marine life","Eagle ray","The ray sign, then one finger trailed behind for the long tail.",""],
+  ["whale","Marine life","Whale shark","The shark sign, then arms spread wide to show the size.",""],
+  ["hammer","Marine life","Hammerhead","Fists held against both sides of the head.",""],
+  ["dolphin","Marine life","Dolphin","Flat hand moved forward in leaping arcs.",""],
+  ["lion","Marine life","Lionfish / scorpionfish","Both hands with fingers spread wide, held up and wiggled like spiny fins.","Venomous spines: look, don't touch."],
+  ["seasnake","Marine life","Sea snake","Index finger pointed forward, wiggled like a snake.","Venomous: give it space, don't touch, don't block its way to the surface."],
+  ["jelly","Marine life","Jellyfish","Cupped hand facing down, opened and closed while drifting up.","Stinging: keep clear and cover skin."],
+  ["trigger","Marine life","Triggerfish","Fist with the index finger raised and lowered like its trigger spine.","Nesting titan triggers guard a cone up to the surface: swim away sideways, not up."],
+  ["cuttle","Marine life","Cuttlefish / squid","Fingers pointed forward and wiggled while the hand moves backward.",""]
 ];
 const SIG_BY = Object.fromEntries(SIGNALS.map(x=>[x[0],x]));
 const DEFAULT_SIGFAV = ["ok","up","problem","low","ooa","pressure","half"];
@@ -511,7 +574,7 @@ const DEFAULT_CUES = ["Breathe from the diaphragm","Tuck your butt, knees bent",
 /* ---------- state ---------- */
 let memOnly = false;
 function defaultWbase(){ return {suit:"full3", tank:"al80", water:"salt", bcd:"jacket", boots:"", pockets:0, trim:0, date:"", note:""}; }
-function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, hiddenGuides:[], myGuides:[], gear:[]}; }
+function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[]}; }
 function migrate(o){
   if(o.wbase===undefined) o.wbase = defaultWbase();
   if(!Array.isArray(o.sigFav)) o.sigFav = DEFAULT_SIGFAV.slice();
@@ -537,6 +600,7 @@ function migrate(o){
     o.emergency.rv = 2;
   }
   if(!o.incident) o.incident = {active:null, past:[]};
+  if(!Array.isArray(o.inbox)) o.inbox = [];
   if(!Array.isArray(o.hiddenGuides)) o.hiddenGuides = [];
   if(!Array.isArray(o.myGuides)) o.myGuides = [];
   if(!Array.isArray(o.gear)) o.gear = [];
@@ -553,9 +617,9 @@ function allSkills(){ return SKILLS.concat((S.skills.custom||[]).map(c=>[c.id,"M
 function skillBy(id){ return allSkills().find(x=>x[0]===id); }
 function skillLog(id){ return S.skills.log.filter(l=>l.skill===id).sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0); }
 function load(){ try{ const r = localStorage.getItem(LS); if(r){ const o = JSON.parse(r); if(o && o.v===1) return migrate(o); } }catch(e){ memOnly = true; } return null; }
-function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){ memOnly = true; } }
+function save(){ try{ if(S) S.lastEdit = Date.now(); localStorage.setItem(LS, JSON.stringify(S)); }catch(e){ memOnly = true; } }
 let S = null;
-let tab = "dive", coachKey = null, ai = {sample:null, downloads:null}, armed = null, learnKind = "learning";
+let tab = "today", coachKey = null, ai = {sample:null, downloads:null}, armed = null, learnKind = "learning";
 
 function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
 function today(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
@@ -805,16 +869,18 @@ function ackView(){ return `<div class="section"><h1>Before you start</h1></div>
   <p class="small muted" style="margin-top:8px">The SOS tab works without this step.</p><p class="small muted">${esc(COPYRIGHT)}</p></div>`; }
 function render(){
   $("#unitBtn").textContent = imp()? "ft · psi · lb" : "m · bar · kg";
-  document.querySelectorAll("#tabs button").forEach(b=> b.classList.toggle("on", b.dataset.tab===tab));
+  const BAR = {signals:"signals", nitrox:"signals", terms:"signals", skills:"signals", dive:"today", buddy:"today", log:"me"};
+  document.querySelectorAll("#tabs button").forEach(b=> b.classList.toggle("on", b.dataset.tab===(BAR[tab]||tab)));
   let banner = "";
   if(S.example) banner += `<div class="banner"><span>You're looking at three example dives.</span><button class="btn slim ghost" data-act="clearEx" type="button">Clear examples</button></div>`;
-  { const since = S.dives.filter(x=>!x.example).length - (S.backup.dives||0); const old = S.backup.at && (Date.now()-S.backup.at > 30*864e5);
-    if(tab!=="emergency" && (since>=5 || (since>=1 && old))) banner += `<div class="banner"><span>${since} dive${since>1?"s":""} since your last backup.</span><button class="btn slim ghost" data-act="backupNow" type="button">Back up now</button></div>`; }
+  { const bd = backupDue(); if(bd && tab!=="emergency" && tab!=="today") banner += `<div class="banner"><span>${esc(bd)}</span><button class="btn slim ghost" data-act="backupNow" type="button">Back up now</button></div>`; }
   if(memOnly) banner += `<div class="banner"><span>This browser isn't saving data. Export a backup from Me before closing.</span></div>`;
   $("#bannerSlot").innerHTML = banner;
-  const v = (!S.ack && tab!=="emergency")? ackView() : {dive:viewDive, coach:viewCoach, log:viewLog, nitrox:viewNitrox, me:viewMe, signals:viewSignals, weight:viewWeight, terms:viewTerms, skills:viewSkills, emergency:viewEmergency, gear:viewGear}[tab]();
+  const v = (!S.ack && tab!=="emergency")? ackView() : {dive:viewDive, coach:viewCoach, log:viewLog, nitrox:viewNitrox, me:viewMe, signals:viewSignals, weight:viewWeight, terms:viewTerms, notes:viewNotes, buddy:viewBuddy, today:viewToday, skills:viewSkills, emergency:viewEmergency, gear:viewGear}[tab]();
   if(!S.ack && tab!=="emergency"){ $("#view").innerHTML = v; return; }
-  $("#view").innerHTML = v;
+  $("#view").innerHTML = (["signals","nitrox","terms","skills"].includes(tab) && SG.mode!=="quiz"? refNav() : "") + v;
+  autoFold();
+  if(tab==="notes") diaryFilter();
   if(tab==="nitrox") calcNitrox();
   if(tab==="terms") convert();
   if(tab==="dive" && S.draft && S.draft.stage==="plan") updatePlanCoach();
@@ -1188,14 +1254,14 @@ function viewDive(){
     const dialed = last && setupDialed(last.key);
     const full = `<button class="btn ${dialed?"ghost":""}" type="button" data-act="startDive">Full log: new setup or something changed</button>`;
     const quick = last? `<button class="btn ${dialed?"":"ghost"}" type="button" data-act="startQuick">Quick dive: same setup</button>` : "";
-    return `${noFlyCard()?`<div class="section">${noFlyCard()}</div>`:""}<div class="section"><h1>Next dive</h1>
+    return `${noFlyCard()?`<div class="section">${noFlyCard()}</div>`:""}<div class="section"><button type="button" class="btn" data-tab="buddy">Predive and buddy checks</button></div><div class="section"><h1>Next dive</h1>
       <p class="muted">Full log for a new suit, tank, BCD, water type or weighting, new gear, or when something felt wrong. It runs the 5 m check and tunes the coach. Otherwise use Quick dive: pre-dive checks, then surfaced time for the no-fly clock.</p></div>
     ${last? `<div class="section">${dialed? `<div class="okline"><b>Setup dialed.</b> ${esc(keyLabel(last.key))}: weight confirmed at the 5 m check. Quick dive is enough.</div>` : `<div class="caution"><b>Setup not confirmed yet.</b> ${esc(keyLabel(last.key))}: log a full dive with the 5 m check.</div>`}</div>`:""}
     <div class="section">${dialed? quick+full : full+quick}</div>
     ${last && divesFor(last.key).length? `<div class="section"><h3>Coach says</h3>${recCard(last.key)}</div>`:""}`;
   }
   const d = S.draft, st = d.stage;
-  const stages = d.quick? [["pre","Pre-dive","Checks"],["debrief","Surfaced","No-fly"]] : [["plan","Plan","Gear"],["pre","Pre-dive","Checks"],["debrief","Debrief","Surface"]];
+  const stages = d.quick? [["pre","Predive","Checks"],["debrief","Surfaced","No-fly"]] : [["plan","Plan","Gear"],["pre","Predive","Checks"],["debrief","Debrief","Surface"]];
   const stepper = `<div class="stepper" ${d.quick?'style="grid-template-columns:repeat(2,1fr)"':""}>${stages.map(([k,t,s],i)=>{
     const idx = stages.map(x=>x[0]).indexOf(st); const cls = k===st?"on": i<idx?"done":"";
     return `<button type="button" class="${cls}" data-act="stage" data-v="${k}"><span>${s}</span>${t}</button>`; }).join("")}</div>`;
@@ -1203,7 +1269,7 @@ function viewDive(){
   if(st==="plan") body = planView(d);
   if(st==="pre") body = preView(d);
   if(st==="debrief") body = d.quick? quickView(d) : debriefView(d);
-  return `<div class="section spread"><h1>${st==="plan"?"Plan and gear":st==="pre"?(d.quick?"Quick dive":"Pre-dive"):(d.quick?"Surfaced":"Debrief")}</h1><button type="button" class="btn slim ghost" data-act="discard">${armed==="discard"?"Tap again to discard":"Discard"}</button></div>${stepper}${body}`;
+  return `<div class="section spread"><h1>${st==="plan"?"Plan and gear":st==="pre"?"Predive and buddy checks":(d.quick?"Surfaced":"Debrief")}</h1><button type="button" class="btn slim ghost" data-act="discard">${armed==="discard"?"Tap again to discard":"Discard"}</button></div>${stepper}${body}`;
 }
 
 function planView(d){
@@ -1324,17 +1390,13 @@ function preView(d){
   const gas = d.gas==="nitrox" ? gasCheck(d.fo2, d.fo2Label, d.planDepth, d.water) : "";
   return `
   ${gas && /alarm|caution/.test(gas) ? `<div class="section">${gas}</div>` : ""}
+  ${checksHtml()}
   <div class="section"><h3>Reminders</h3><div class="panel">${cueHtml}</div></div>
   ${S.skills.queue.length? `<div class="section"><div class="spread"><h3>Skills to try</h3><button type="button" class="btn slim ghost" data-tab="skills">Skills</button></div>
     <div class="panel">${S.skills.queue.map(skillBy).filter(Boolean).map(x=>`<div class="sig"><b>${esc(x[2])}</b><span></span><span class="how">${esc(x[3])}</span>${x[4]?`<span class="note">${esc(x[4])}</span>`:""}</div>`).join("")}</div></div>` : ""}
   <div class="section"><div class="spread"><h3>Signals to agree with your buddy</h3><button type="button" class="btn slim ghost" data-tab="signals">All signals</button></div>
     <div class="panel">${S.sigFav.map(id=>SIG_BY[id]).filter(Boolean).map(x=>sigRow(x,"")).join("")}${sigRotation(d).map(id=>SIG_BY[id]).filter(Boolean).map(x=>sigRow(x,"Rotating review")).join("")}</div>
   </div>
-  <div class="section"><h3>Buddy check · BWRAF</h3>
-    <div class="panel chkgroup">${bw}</div></div>
-  <div class="section"><h3>Descent · SORTED</h3>
-    <p class="small muted">On the surface, just before you leave. In order. Don't drop until S-O-R-T-E are done.</p>
-    <div class="panel chkgroup">${so}</div></div>
   <div class="section"><button class="btn" type="button" data-act="stage" data-v="debrief">${d.quick?"Surfaced":"Surfaced: debrief"}</button></div>`;
 }
 function quickView(d){
@@ -1513,13 +1575,13 @@ function learnView(){
   const L = (S.learnings||[]).slice().sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
   const row = l=>`<div class="skill"><div class="spread"><b>${esc(l.title)}</b><span class="pill ${l.kind==="progress"?"good":"info"}">${l.kind==="progress"?"Progress":"Learning"}</span></div>
     <span class="small muted mono">${esc(l.date)}</span><span class="how">${esc(l.text)}</span>
-    ${l.cue?`<span class="small"><b>Pre-dive cue:</b> ${esc(l.cue)}</span>`:""}
+    ${l.cue?`<span class="small"><b>Predive cue:</b> ${esc(l.cue)}</span>`:""}
     <div><button type="button" class="btn slim ghost" data-act="delLearn" data-v="${esc(l.id)}">${armed==="L"+l.id?"Tap again to remove":"Remove"}</button></div></div>`;
   return `<div class="section"><h3>My learnings</h3><div class="panel">${L.length?L.map(row).join(""):`<p class="small muted">Nothing yet. Add what a dive taught you.</p>`}</div>
   <div class="panel stack"><div class="seg" id="lKindSeg">${[["learning","Learning"],["progress","Progress"]].map(([v,t])=>`<button type="button" class="${learnKind===v?"on":""}" data-act="lKind" data-v="${v}">${t}</button>`).join("")}</div>
     <label class="f">Title<input type="text" id="lTitle" placeholder="e.g. Exhale fully before the stop"></label>
     <label class="f">What happened, what I learned<textarea id="lText"></textarea></label>
-    <label class="f">Pre-dive cue (optional, shows in Reminders)<input type="text" id="lCue" placeholder="Short cue for next dive"></label>
+    <label class="f">Predive cue (optional, shows in Reminders)<input type="text" id="lCue" placeholder="Short cue for next dive"></label>
     <button type="button" class="btn slim" data-act="addLearn">Add</button></div></div>`;
 }
 
@@ -1643,7 +1705,7 @@ function viewSkills(){
   };
   return `<div class="section"><h1>Skills</h1>
     <p class="small muted">Optional. Pick something to work on, try it on a dive, and log how it went. Practice shallow, over sand, within your training, with your buddy briefed.</p></div>
-  <div class="section"><h3>Next dive</h3><div class="panel">${q.length? `<div class="chips">${q.map(x=>`<button type="button" class="chip on" data-act="skillQueue" data-v="${x[0]}">${esc(x[2])} \u00d7</button>`).join("")}</div><p class="small muted" style="margin-top:8px">These show in Pre-dive, and you rate them in the Debrief.</p>` : `<p class="small muted">Nothing planned. Tap \u201cTry next dive\u201d on any skill.</p>`}</div></div>
+  <div class="section"><h3>Next dive</h3><div class="panel">${q.length? `<div class="chips">${q.map(x=>`<button type="button" class="chip on" data-act="skillQueue" data-v="${x[0]}">${esc(x[2])} \u00d7</button>`).join("")}</div><p class="small muted" style="margin-top:8px">These show in Predive, and you rate them in the Debrief.</p>` : `<p class="small muted">Nothing planned. Tap \u201cTry next dive\u201d on any skill.</p>`}</div></div>
   ${sug.length? `<div class="section"><h3>Suggested</h3><div class="panel">${sug.map(([id,why])=>{ const x = skillBy(id); return `<div class="skill"><div class="spread"><b>${esc(x[2])}</b><button type="button" class="btn slim" data-act="skillQueue" data-v="${id}">Try next dive</button></div><span class="small muted">${esc(why)}</span></div>`; }).join("")}</div></div>`:""}
   <div class="section"><div class="chips">${cats.map(c=>`<button type="button" class="chip ${SK.cat===c?"on":""}" data-act="skillCat" data-v="${c}">${c}</button>`).join("")}</div></div>
   <div class="section"><div class="panel">${list.map(row).join("")}</div></div>
@@ -1794,7 +1856,7 @@ const S620 = [
  +'<span class="b">Lever</span><span><b>VIVA (Venturi Initiated Vacuum Assist).</b> Aims the airflow inside the case. On the dive setting, the jet of air helps hold the valve open, so the reg breathes with less work. On the pre-dive setting, that assist is damped, which stops the reg running away on its own.</span></div>'
  +'<p>The lever positions are marked on the housing, usually a minus for pre-dive and a plus for dive. Check the markings on your own regulator, because the two controls do different jobs and are easy to confuse by feel alone.</p>'
  +'<div class="tip">Simple rule: the knob sets how hard you work, the lever sets how eager the reg is to keep flowing once it starts.</div>'],
-["pre","Pre-dive setup","On the boat, before you splash",
+["pre","Predive setup","On the boat, before you splash",
  '<ol><li><b>Lever to pre-dive</b> (minus). Do this before the reg goes in the water and before you hand it off in the surf or on a rocking deck.</li>'
  +'<li><b>Knob screwed in</b>, or close to it. Stiffer breathing at the surface is what keeps a sensitive reg from free-flowing.</li>'
  +'<li><b>Breathe both regs</b> during BWRAF with your eyes on the SPG. The needle should hold steady.</li>'
@@ -1857,7 +1919,7 @@ const HYD = [
  +'<li><b>Dry:</b> the Monprene dries almost at once. The bladder does not, so hang it partly inflated out of the sun.</li>'
  +'<li><b>Storage:</b> store it loosely inflated so the bladder does not stick to itself.</li>'
  +'<li><b>Parts:</b> because it is modular, a worn strap or pouch is replaceable without a trip to a sewing shop.</li></ul>'],
-["check","Pre-dive checks on this BCD","The ones specific to the Hydros",
+["check","Predive checks on this BCD","The ones specific to the Hydros",
  '<ul><li><b>Pinch clips seated.</b> Push each loaded weight pocket in until it clicks, then tug it. This is the W in BWRAF for you.</li>'
  +'<li><b>Trim pockets closed</b> and both carrying the same load.</li>'
  +'<li><b>Dumps work:</b> shoulder and lower rear. Pull each once on the surface.</li>'
@@ -2171,6 +2233,7 @@ function gearForm(x){
     <label class="f">Bought<input type="date" id="gf_bought" value="${esc(x.bought||"")}"></label></div>
     <div class="grid2"><label class="f">Last service<input type="date" id="gf_service" value="${esc(x.service||"")}"></label>
     <label class="f">Service every (months)<input type="number" inputmode="numeric" id="gf_every" value="${x.every==null||x.every===""?"":esc(x.every)}" placeholder="0 = none"></label></div>
+    ${x.log && x.log.length? `<div class="small"><b>Notes filed</b>${x.log.slice().reverse().map(l=>`<div class="muted">${esc(fmtD(l.t))}: ${esc(l.text)}</div>`).join("")}</div>` : ""}
     <label class="f">Notes<input type="text" id="gf_notes" value="${esc(x.notes||"")}" placeholder="Size, settings, what the shop did"></label>
     <div class="row"><button type="button" class="btn slim" data-act="gearSave">Save</button><button type="button" class="btn slim ghost" data-act="gearCancel">Cancel</button>${x.id? (()=>{ const g = guideFor(x); return g && !g.hidden ? `<button type="button" class="btn slim ghost" data-act="mkGuide" data-v="${g.id}">Open guide</button>` : `<button type="button" class="btn slim ghost" data-act="gpCreate" data-v="${x.id}">Create a guide</button>`; })() : ""}${x.id? `<button type="button" class="btn slim ghost" data-act="gearDel" data-v="${x.id}">${armed==="gd"+x.id?"Tap again to delete":"Delete"}</button>`:""}</div>
   </div>`;
@@ -2178,13 +2241,272 @@ function gearForm(x){
 function myGearHtml(){
   const list = (S.gear||[]).slice().sort((a,b)=> (a.type||"").localeCompare(b.type||"") || (a.name||"").localeCompare(b.name||""));
   const due = list.filter(x=>{ const g = gearDue(x); return g && g.days <= 60; }).length;
-  const rows = list.map(x=> GE===x.id ? gearForm(x) : `<button type="button" class="cue" style="width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);cursor:pointer;color:inherit;font:inherit" data-act="gearEdit" data-v="${x.id}"><span style="flex:1;min-width:0"><b>${esc(x.name||x.type)}</b><br><span class="small muted">${esc(x.type)}${x.serial?` · SN ${esc(x.serial)}`:""}${x.notes?` · ${esc(x.notes)}`:""}</span></span>${gearPill(x)}</button>`).join("");
+  const rows = list.map(x=> GE===x.id ? gearForm(x) : `<button type="button" class="cue" style="width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);cursor:pointer;color:inherit;font:inherit" data-act="gearEdit" data-v="${x.id}"><span style="flex:1;min-width:0"><b>${esc(x.name||x.type)}</b><br><span class="small muted">${esc(x.type)}${x.serial?` · SN ${esc(x.serial)}`:""}${x.notes?` · ${esc(x.notes)}`:""}${x.log&&x.log.length?` · ${x.log.length} note${x.log.length>1?"s":""}`:""}</span></span>${gearPill(x)}</button>`).join("");
   return `<div class="section"><div class="spread"><h3>My gear</h3>${GE===null?`<button type="button" class="btn slim ghost" data-act="gearAdd">Add gear</button>`:""}</div>
     ${GE===null? gearPromptHtml() : ""}
     ${GE==="new"? gearForm({}) : ""}
     ${list.length? `<div class="panel" style="padding-top:0">${rows}</div>` : (GE==="new"? "" : `<div class="panel"><p class="small muted">Add your regulator, BCD, computer and the rest. Set the last service date and how often it needs servicing, and the app flags it when it's due.</p></div>`)}
     ${due? `<p class="small" style="color:var(--bad);margin-top:6px">${due} item${due>1?"s":""} due for service within 60 days.</p>`:""}
   </div>`;
+}
+// ---------- Journal coach (offline, rule-based) ----------
+const COACH_RULES = [
+  {k:"red", words:["numb","tingl","joint pain","rash","marbl","dizz","vertigo","chest pain","short of breath","shortness of breath","confus","weakness","paralys","can't feel","cannot feel","itchy skin","extreme fatigue","very tired after"],
+   title:"Possible warning signs", tips:["Numbness, tingling, joint pain, skin rash, dizziness, unusual fatigue or breathing trouble after a dive can be decompression illness. Don't wait to see if it passes.","Breathe 100% oxygen if available, lie flat, drink water if fully alert, and call DAN (+1-919-684-9111) or local EMS. The SOS tab has the workflow.","No more diving until a diving doctor has cleared you."], red:true},
+  {k:"weight", words:["weight","lead","lbs","pound","kg ","overweight","underweight","heavy","too light","ballast","pocket"],
+   title:"Weighting", tips:["Do a weight check at 5 m with about 50 bar (700 psi) left: hold at eye level on a normal breath with an empty BCD.","Change weight by 1 kg (2 lb) at a time, and log the setup it applies to.","If you used a new suit, tank or boots, treat it as a new setup."], next:"Do the 5 m weight check at the end of the next dive."},
+  {k:"buoy", words:["buoyan","float","sinking","sank","yo-yo","yoyo","popped up","shot up","ascended too","hover","neutral","bobbing","depth control"],
+   title:"Buoyancy", tips:["Most buoyancy trouble is weighting or too much air in the BCD. Do a check at 5 m with a near-empty tank: you should hold at eye level on a normal breath.","Use your lungs for small changes and the BCD only for depth changes of a few meters. Add or dump in short bursts, then wait a few seconds.","If you chased depth while following the bottom, pick a depth and hold it instead."], next:"Hold one depth for a full minute using breath only."},
+  {k:"trim", words:["trim","feet sink","feet sank","legs sink","legs sank","feet drop","feet up","head down","head up","vertical","horizontal","tilted","roll"],
+   title:"Trim", tips:["Feet sinking: move lead up (trim pockets high on the tank band) or bring the tank down a notch. Feet floating: the opposite.","Bend knees about 90 degrees with fins up; it balances you and keeps fins off the reef.","Change one thing at a time and judge it at the safety stop when the tank is light."], next:"Check your trim at the safety stop and note which end drops."},
+  {k:"air", words:["air","gas","consumption","sac","rmv","ran low","low on air","bar left","psi left","breathing hard","breathing heavy","short dive"],
+   title:"Air use", tips:["Air use is mostly effort and stress. Slow down, streamline hoses, and keep hands still.","Overweighting costs air: more lead means more air in the BCD and more drag.","Long, slow exhales help. Count 4 in, 6 out for a few minutes after descent."], next:"Swim at half your normal speed for the first 10 minutes."},
+  {k:"cramp", words:["cramp","calf","charley","foot pain","arch"],
+   title:"Cramps", tips:["Pointed toes and new fins or boots are the usual cause. Keep ankles relaxed and kick from the hip.","Hydrate before diving and stretch calves between dives.","If it grips: stop, signal your buddy, grab the fin tip and pull toward you to stretch the calf."], next:"Relax your ankles and use frog kick for the swim back."},
+  {k:"mask", words:["mask","leak","fog","flooded","water in my mask"],
+   title:"Mask", tips:["Leaks at the mouth-cheek crease often come from smiling or a too-tight strap. Loosen the strap slightly and relax your face.","Clear by pressing the top and exhaling through the nose, head tilted back.","Fogging: clean the lens well and use defog just before entering."], next:"Strap one notch looser and relax your face on descent."},
+  {k:"ears", words:["ear","equaliz","equalis","sinus","squeeze","pressure in"],
+   title:"Ears and sinuses", tips:["Equalize early and often, before you feel pressure, every meter at the start.","Descend feet first and slowly; if it hurts, ascend a little and try again.","Never force it. Pain that doesn't clear means end the dive."], next:"Equalize at the surface and every arm's length on the way down."},
+  {k:"cold", words:["cold","chill","shiver","freez","thermocline"],
+   title:"Staying warm", tips:["Cold raises air use and fatigue. A hood keeps a lot of heat in.","Two-piece suits: make sure the layers overlap at the waist.","A warm drink and a dry layer between dives help more than you'd think."], next:"Add a hood or the extra layer on the next dive."},
+  {k:"current", words:["current","drift","surge","washing machine","down current","downcurrent","upcurrent"],
+   title:"Current", tips:["Stay low and close to the reef where the flow is weaker; use rocks, not coral, if you must hold on.","Deploy your SMB early if separated, and stay with your buddy and guide.","Plan to end with plenty of gas; fighting current burns it fast."], next:"Keep your SMB and reel ready on the next drift dive."},
+  {k:"comp", words:["computer","garmin","peregrine","shearwater","deco","ndl","no deco","alarm","gradient","conservatism","safety stop"],
+   title:"Dive computers", tips:["If you dive two computers, set them to the same algorithm settings and safety stop so they agree.","Follow the more conservative one if they differ.","Note any alarm and what triggered it."], next:"Compare both computers' remaining no-deco time at the start of the ascent."},
+  {k:"reg", words:["regulator","reg ","free flow","freeflow","free-flow","wet breath","hard to breathe","octopus","second stage","first stage"],
+   title:"Regulator", tips:["A free-flow or wet breathing needs a service before the next dive trip.","Rinse with the dust cap on and don't press the purge while rinsing."], next:"Check the regulator's service date in My gear."},
+  {k:"bcd", words:["bcd","inflator","dump","deflate","wing","hydros","jacket"],
+   title:"BCD", tips:["Sticky inflators or dumps: soak and rinse the inflator and valves in fresh water after every dive day.","A slow leak shows at the surface: inflate fully and listen."], next:"Test inflate and dump before the next dive."},
+  {k:"nerves", words:["nervous","anxious","panic","stress","scared","uneasy"],
+   title:"Comfort", tips:["Slow everything down: stop, breathe, think, act.","Tell the guide before the dive what's bothering you; a plan reduces it.","Shallower, easier dives rebuild confidence fast."], next:"Before descending, take three slow breaths at the surface."}
+];
+function coachFor(text){
+  const t = " "+String(text||"").toLowerCase()+" ";
+  const hits = COACH_RULES.filter(r=> r.words.some(w=>t.includes(w)));
+  const gear = (S.gear||[]).filter(g=> gearTokens(g.name).some(w=>t.includes(w)) || (g.type && t.includes(" "+g.type.toLowerCase()+" ")));
+  const STOPL = ["after","about","second","first","dives","diving","their","there","which","while","would","could","again","really","before","around","because","other","still","being","every","things","think","little","right","where"];
+  const learn = (S.learnings||[]).filter(l=>{ const toks = [...new Set(gearTokens((l.title||"")+" "+(l.text||"")+" "+(l.cue||"")).filter(w=>w.length>=5 && !STOPL.includes(w)))]; return toks.filter(w=>t.includes(w)).length>=2 || hitsMatch(l); }).slice(-3);
+  function hitsMatch(l){ const lt = " "+((l.title||"")+" "+(l.text||"")).toLowerCase()+" "; return hits.some(h=>!h.red && h.words.some(w=>w.length>=5 && lt.includes(w))); }
+  return {hits, gear, learn};
+}
+function coachHtml(text){
+  const {hits, gear, learn} = coachFor(text);
+  const red = hits.find(h=>h.red);
+  const parts = [];
+  if(red) parts.push(`<div style="border-left:3px solid var(--bad);padding-left:8px"><b style="color:var(--bad)">${esc(red.title)}</b><ul>${red.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn slim" style="background:var(--bad);color:#fff" data-tab="emergency">Open SOS</button></div>`);
+  hits.filter(h=>!h.red).slice(0,4).forEach(h=> parts.push(`<div><b>${esc(h.title)}</b><ul>${h.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`));
+  if(hits.some(h=>h.k==="weight") && S.wbase && (S.wbase.pockets||S.wbase.trim)){
+    const tot = (S.wbase.pockets||0)+(S.wbase.trim||0);
+    parts.push(`<div><b>Your known weighting</b><br><span class="small">${esc(SUITS[S.wbase.suit]||S.wbase.suit||"")}: ${esc(both(tot))}. The Weight tab adjusts it for a different suit, tank or water.</span></div>`);
+  }
+  gear.slice(0,3).forEach(g=>{ const d = gearDue(g); const gd = guideFor(g);
+    parts.push(`<div><b>${esc(g.name||g.type)}</b><br><span class="small">${d? (d.days<0? "Service overdue since "+esc(fmtD(d.due))+"." : "Service due "+esc(fmtD(d.due))+".") : (+g.every>0? "No service date recorded." : "")} ${g.log&&g.log.length? g.log.length+" earlier note"+(g.log.length>1?"s":"")+" on file." : ""}</span>${gd&&!gd.hidden? ` <button type="button" class="btn slim ghost" data-act="mkGuideGo" data-v="${gd.id}">Open guide</button>` : ""}</div>`); });
+  if(learn.length) parts.push(`<div><b>Related learnings you saved</b><ul>${learn.map(l=>`<li>${esc(l.title)}${l.cue?` <span class="muted">(cue: ${esc(l.cue)})</span>`:""}</li>`).join("")}</ul></div>`);
+  const nx = hits.find(h=>h.next);
+  if(nx) parts.push(`<div><b>One change for next dive:</b> ${esc(nx.next)}</div>`);
+  if(!parts.length) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>Ask Claude</b> for a fuller answer.</div>`);
+  return parts.join("");
+}
+function claudeOne(n){
+  const gear = (S.gear||[]).map(g=>{ const d = gearDue(g); return `${g.type}: ${g.name}${d?`, service due ${d.due}`:""}${g.notes?`, ${g.notes}`:""}`; });
+  const wb = S.wbase && (S.wbase.pockets||S.wbase.trim) ? `${SUITS[S.wbase.suit]||S.wbase.suit}, ${both((S.wbase.pockets||0)+(S.wbase.trim||0))} (${S.wbase.water||"salt"})` : "not recorded";
+  const learn = (S.learnings||[]).slice(-6).map(l=>`- ${l.title}`);
+  return ["I'm a recreational diver. Please give concise, practical feedback on this dive, and one change to try next dive. Flag anything that could be a safety issue.",
+    "", "My gear:", ...(gear.length? gear.map(g=>"- "+g) : ["- not recorded"]), "Known weighting: "+wb,
+    ...(learn.length? ["Recent things I'm working on:", ...learn] : []), "", `Dive entry (${n.t}):`, n.text].join("\n");
+}
+// ---------- Notes inbox ----------
+// ---------- Companion: Today, Reference, folding, backup ----------
+function refNav(){ return `<div class="section"><div class="seg" role="group" aria-label="Reference">${[["signals","Signals"],["nitrox","Nitrox"],["terms","Terms"],["skills","Skills"]].map(([k,l])=>`<button type="button" class="${tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div></div>`; }
+const NOFOLD = ["emergency","notes","buddy","today"];
+function autoFold(){
+  if(NOFOLD.includes(tab) || (tab==="dive" && S.draft) || (tab==="signals" && SG.mode==="quiz")) return;
+  S.fold = S.fold || {}; let first = true;
+  [...document.querySelectorAll("#view > .section")].forEach(sec=>{
+    const head = sec.firstElementChild; if(!head) return;
+    const h3 = head.tagName==="H3"? head : (head.classList && head.classList.contains("spread") ? head.querySelector(":scope > h3") : null);
+    if(!h3) return;
+    const rest = [...sec.children].slice(1); if(!rest.length) return;
+    const key = tab+"|"+(tab==="gear"? (MKS.guide||"") : "")+"|"+h3.textContent.replace(/\s*\(\d+\)\s*$/,"").trim();
+    const open = key in S.fold ? S.fold[key] : first; first = false;
+    head.classList.add("fold-h"); h3.insertAdjacentHTML("beforeend", `<span class="chev">${open?"▴":"▾"}</span>`);
+    rest.forEach(el=> el.style.display = open? "" : "none");
+    head.addEventListener("click", e=>{ if(e.target.closest("button,a,input,select,textarea,label") && !e.target.closest("h3")) return;
+      const now = !(S.fold[key] ?? open); S.fold[key] = now; rest.forEach(el=> el.style.display = now? "" : "none");
+      const c = h3.querySelector(".chev"); if(c) c.textContent = now? "▴" : "▾"; try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(err){} });
+  });
+}
+function hasUserData(){ return (S.inbox||[]).length || (S.dives||[]).some(x=>!x.example) || (S.gear||[]).some(g=>g.service||g.serial||(g.log||[]).length) || (S.learnings||[]).length > 0; }
+function backupDue(){
+  S.backup = S.backup || {};
+  if(!S.backup.at) return hasUserData()? "Your diary and notes live only on this phone. Save a backup." : "";
+  if(S.lastEdit && S.lastEdit > S.backup.at + 60e3 && Date.now() - S.backup.at > 30*864e5) return `Last backup ${new Date(S.backup.at).toLocaleDateString()}. Save a fresh one.`;
+  return "";
+}
+async function saveBackupFile(){
+  const data = JSON.stringify(S, null, 2), name = `neutral-backup-${today()}.json`;
+  try{
+    const file = new File([data], name, {type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"Neutral backup"}); markBackup(); toast("Backup saved"); render(); return; }
+  }catch(err){ if(err && err.name==="AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type:"application/json"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  markBackup(); toast("Backup saved"); render();
+}
+function surfCard(){
+  const sf = S.surf; if(!sf || !sf.at) return "";
+  const until = sf.at + sf.hrs*3600e3, left = until - Date.now();
+  if(left <= -7*864e5) return "";
+  const when = new Date(until).toLocaleString([], {weekday:"short", hour:"2-digit", minute:"2-digit"});
+  if(left <= 0) return `<div class="okline nofly"><b>Clear to fly</b><span class="small">Your minimum ${sf.hrs} h surface interval has passed. Symptoms after landing still count: call DAN.</span> <button type="button" class="btn slim ghost" data-act="surfClear">Clear</button></div>`;
+  return `<div class="coachcard nofly" style="border-left-color:var(--bad)"><span class="eyebrow" style="color:var(--bad)">No flying or altitude</span>
+    <span class="big mono">${fmtLeft(left)}</span><span>Earliest: <b>${esc(when)}</b></span>
+    <span class="small">${sf.hrs===12? "Single no-deco dive: DAN minimum 12 h." : sf.hrs===18? "Repetitive or multi-day diving: DAN minimum 18 h." : "Decompression dive: 24 h shown as a floor, not a limit."} Minimums, not guarantees. Mountain roads count as altitude.</span>
+    <div class="row"><button type="button" class="btn slim ghost" data-act="surfClear">Clear timer</button></div></div>`;
+}
+function viewToday(){
+  const nf = noFlyCard(), sc = surfCard();
+  const done = Object.keys(S.bc||{}).length, all = CHECKS.reduce((a,g)=>a+g.items.length,0);
+  const last = (S.inbox||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+  const nx = last? (coachFor(last.text).hits.find(h=>h.next)||{}).next : "";
+  const cues = (S.learnings||[]).filter(l=>l.cue).slice(-3);
+  const due = (S.gear||[]).map(g=>({g, d:gearDue(g)})).filter(x=>x.d && x.d.days<=60);
+  const bd = backupDue();
+  const dt = new Date().toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"});
+  return `<div class="section"><h1>Today</h1><p class="small muted">${esc(dt)}</p></div>
+  ${nf? `<div class="section">${nf}</div>` : ""}${sc? `<div class="section">${sc}</div>` : ""}
+  ${bd? `<div class="section"><div class="caution"><b>Backup.</b> ${esc(bd)} <button type="button" class="btn slim" style="margin-top:6px" data-act="saveFile">Save backup file</button></div></div>` : ""}
+  <div class="section"><button type="button" class="btn" data-tab="buddy">Predive and buddy checks <span class="small" style="opacity:.8">${done}/${all}</span></button></div>
+  <div class="section"><div class="panel stack">
+    <textarea id="noteText" rows="3" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Quick diary entry: how did the dive go?"></textarea>
+    <div class="row"><button type="button" class="btn slim" data-act="noteAdd" data-v="today">Add to diary</button><button type="button" class="btn slim ghost" data-tab="notes">Open diary</button></div>
+  </div></div>
+  ${(nx||cues.length)? `<div class="section"><h3>Focus for the next dive</h3><div class="panel stack">
+    ${nx? `<div><b>${esc(nx)}</b><br><span class="small muted">From your diary, ${esc(fmtD(last.t))}</span></div>` : ""}
+    ${cues.map(l=>`<div class="small">${esc(l.cue)} <span class="muted">(${esc(l.title)})</span></div>`).join("")}
+  </div></div>` : ""}
+  ${due.length? `<div class="section"><h3>Gear service</h3><div class="panel">${due.map(({g,d})=>`<button type="button" class="cue" style="width:100%;text-align:left;background:none;border:0;cursor:pointer;color:inherit;font:inherit" data-act="gearOpen" data-v="${g.id}"><span style="flex:1"><b>${esc(g.name||g.type)}</b></span>${gearPill(g)}</button>`).join("")}</div></div>` : ""}
+  <div class="section"><h3>Just surfaced?</h3><div class="panel stack">
+    <p class="small muted">Starts a no-fly countdown without logging the dive.</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="btn slim ghost" data-act="surf" data-v="12">One dive today (12 h)</button><button type="button" class="btn slim ghost" data-act="surf" data-v="18">Repeat or multi-day (18 h)</button><button type="button" class="btn slim ghost" data-act="surf" data-v="24">Decompression dive (24 h+)</button></div>
+  </div></div>
+  <div class="section"><h3>Shortcuts</h3><div class="row" style="flex-wrap:wrap;gap:6px">
+    <button type="button" class="btn slim ghost" data-act="tripOpen">Trip prep</button>
+    <button type="button" class="btn slim ghost" data-act="sgQuiz" data-v="all">Signals quiz</button>
+    <button type="button" class="btn slim ghost" data-tab="dive">Log a dive (optional)</button>
+  </div></div>`;
+}
+let NI = {imp:false, reply:null, q:"", topic:"", scope:"diary", res:[]};
+function appSearch(q){
+  const terms = String(q||"").toLowerCase().split(/\s+/).filter(Boolean); if(!terms.length) return [];
+  const out = [], add = (area, title, text, go)=>{ const hay = (title+" "+text).toLowerCase(); if(terms.every(t=>hay.includes(t))){ const low = String(text).toLowerCase(); let i = -1; terms.forEach(t=>{ const j = low.indexOf(t); if(j>=0 && (i<0||j<i)) i = j; }); out.push({area, title, snip: i<0? String(text).slice(0,110) : (i>40?"\u2026":"")+String(text).slice(Math.max(0,i-40), Math.max(0,i-40)+130), go}); } };
+  (S.inbox||[]).forEach(n=> add("Diary", fmtD(n.t), n.text+" "+(n.claude||""), {tab:"notes", q:terms.join(" ")}));
+  (S.learnings||[]).forEach(l=> add("Coach learnings", l.title||"", (l.text||"")+" "+(l.cue||""), {tab:"coach"}));
+  (S.gear||[]).forEach(g=> add("My gear", g.name||g.type, [g.type,g.serial,g.notes,(g.log||[]).map(x=>x.text).join(" ")].join(" "), {tab:"gear", gear:g.id}));
+  gearIndex().forEach(r=> add("Guides", r.gname+": "+r.title, r.blurb+" "+r.text, {tab:"gear", guide:r.g, sec:r.id}));
+  TRIP.forEach(([grp, items])=> items.forEach(it=> add("Trip prep", grp, it, {tab:"gear", guide:"trip"})));
+  CHECKS.forEach(g=> g.items.forEach(it=> add("Predive and buddy checks", it[2], g.h+" "+it[3], {tab:"buddy"})));
+  SIGNALS.forEach(x=> add("Signals", x[2], x[3]+" "+(x[4]||""), {tab:"signals"}));
+  TERMS.forEach(x=> add("Convert: terms", x[0]+" "+x[1], x[2], {tab:"terms"}));
+  allSkills().forEach(x=> add("Skills", x[2], x[3]||"", {tab:"skills"}));
+  REGIONS.forEach(r=> emListFor(r).forEach(c=> add("SOS: "+r.label, c.who, (c.num||"")+" "+(c.sub||""), {tab:"emergency", region:r.k})));
+  (S.certs && S.certs.list || []).forEach(c=> add("Certifications", c.name, (c.no||"")+" "+(c.note||""), {tab:"me"}));
+  return out.slice(0,60);
+}
+function emListFor(r){ return Array.isArray(S.emergency[r.store])? S.emergency[r.store] : r.seed(); }
+function srHtml(){
+  const q = NI.q.trim(); if(!q) return `<p class="small muted">Type to search the whole app: diary, learnings, gear, guides, trip prep, signals, terms, skills, emergency numbers and certifications.</p>`;
+  NI.res = appSearch(q);
+  if(!NI.res.length) return `<p class="small muted">Nothing found for "${esc(q)}".</p>`;
+  let last = ""; return `<div class="small muted">${NI.res.length} result${NI.res.length===1?"":"s"}</div>` + NI.res.map((r,i)=>{ const h = r.area!==last? `<div class="small" style="margin-top:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(r.area)}</div>` : ""; last = r.area;
+    return h + `<button type="button" class="cue" style="width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);cursor:pointer;color:inherit;font:inherit" data-act="srGo" data-v="${i}"><span style="flex:1;min-width:0"><b>${esc(r.title)}</b><br><span class="small muted">${esc(r.snip)}</span></span></button>`; }).join("");
+}
+function diaryFilter(){ const q = (NI.q||"").toLowerCase().trim(); let shown = 0, total = 0;
+  document.querySelectorAll("[data-entry]").forEach(el=>{ total++; const ok = (!q || el.dataset.s.includes(q)) && (!NI.topic || el.dataset.k.split(" ").includes(NI.topic)); el.style.display = ok? "" : "none"; if(ok) shown++; });
+  const c = document.getElementById("diaryCount"); if(c) c.textContent = (q||NI.topic)? `${shown} of ${total} entries` : ""; }
+const W_WORDS = ["weight","weights","lead","lbs","lb ","kg","pocket","pockets","ballast","overweighted","underweighted","heavy","light"];
+const P_WORDS = ["best","solid","improved","better","nailed","easy","good dive","progress","finally"];
+function noteDests(){
+  const d = [{k:"learning", label:"Coach: learning"},{k:"progress", label:"Coach: progress"},{k:"weight", label:"Weight: known weighting note"}];
+  (S.gear||[]).forEach(g=> d.push({k:"gear:"+g.id, label:"Gear: "+(g.name||g.type)}));
+  return d;
+}
+function noteSuggest(text){
+  const t = " "+String(text||"").toLowerCase()+" ";
+  const g = (S.gear||[]).find(x=> gearTokens(x.name).some(w=>t.includes(w)) || (x.type && t.includes(" "+x.type.toLowerCase())));
+  if(g) return "gear:"+g.id;
+  if(W_WORDS.some(w=>t.includes(w))) return "weight";
+  if(P_WORDS.some(w=>t.includes(w))) return "progress";
+  return "learning";
+}
+function destLabel(k){ const d = noteDests().find(x=>x.k===k); return d? d.label : "Coach: learning"; }
+function fileTo(dest, text, title, cue){
+  const now = today();
+  if(dest==="learning" || dest==="progress"){
+    const x = String(text||"").trim();
+    S.learnings.push({id:uid(), date:now, kind:dest, title:(title||x.split(/[.!?\n]/)[0]).slice(0,60), text:x, cue:cue||""}); return true;
+  }
+  if(dest==="weight"){ if(!S.wbase) S.wbase = defaultWbase(); S.wbase.note = (S.wbase.note? S.wbase.note+" | " : "") + now+": "+text; return true; }
+  if(dest.startsWith("gear:")){ const g = (S.gear||[]).find(x=>x.id===dest.slice(5)); if(!g) return false; g.log = g.log||[]; g.log.push({t:now, text:String(text||"").trim()}); return true; }
+  return false;
+}
+function claudeExport(){
+  const open = (S.inbox||[]).filter(n=>!n.filed);
+  const gear = (S.gear||[]).map(g=>g.name||g.type).filter(Boolean);
+  return ["Please turn these dive notes into entries for my Neutral app.",
+    "For each note: rewrite it as a short title, a clear text, and an optional one-line cue for my next dive.",
+    "Choose to = learning, progress, weight, or gear (with the gear name exactly as listed).",
+    "My gear: "+(gear.join("; ")||"none listed"),
+    "Reply with an import code: the line NEUTRAL-IMPORT followed by a JSON array of {id, to, gear, title, text, cue}. Keep each note's id.",
+    "", "Notes:"].concat(open.map(n=>`- id ${n.id} (${n.t}): ${n.text}`)).join("\n");
+}
+function importCode(raw){
+  const i = raw.indexOf("["), j = raw.lastIndexOf("]");
+  if(i<0 || j<i) throw new Error("No import code found");
+  const arr = JSON.parse(raw.slice(i,j+1)); let n = 0;
+  arr.forEach(e=>{
+    let dest = ["learning","progress","weight"].includes(e.to)? e.to : "learning";
+    if(e.to==="gear"){ const name = String(e.gear||"").toLowerCase(); const g = (S.gear||[]).find(x=>String(x.name||"").toLowerCase()===name) || (S.gear||[]).find(x=> gearTokens(x.name).some(w=>name.includes(w))); dest = g? "gear:"+g.id : "learning"; }
+    const txt = (e.to==="gear"||e.to==="weight") && e.title? e.title+": "+(e.text||"") : (e.text||"");
+    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"Claude"}; }
+  });
+  return n;
+}
+function viewNotes(){
+  const all = (S.inbox||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0) || String(b.t).localeCompare(String(a.t))), open = all.filter(n=>!n.filed);
+  const dests = noteDests();
+  const item = n => { const sug = n.dest || noteSuggest(n.text);
+    const ks = coachFor(n.text).hits.map(h=>h.k).join(" ");
+    const srch = (n.text+" "+(n.claude||"")+" "+fmtD(n.t)+" "+(n.filed?n.filed.label:"")).toLowerCase();
+    return `<div class="section" style="margin-bottom:18px" data-entry="1" data-k="${esc(ks)}" data-s="${esc(srch)}">
+      <div class="small muted" style="text-align:right">${esc(fmtD(n.t))}${n.ts?" · "+hm(n.ts):""}</div>
+      <div style="margin-left:15%;background:color-mix(in srgb,var(--accent) 14%,var(--panel,#fff));border-radius:14px 14px 4px 14px;padding:10px 12px">${esc(n.text).replace(/\n/g,"<br>")}</div>
+      <div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px"><div class="muted" style="margin-bottom:4px">Coach</div>${coachHtml(n.text)}</div>
+      ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">Claude</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
+      ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Paste Claude's answer here">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save reply</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+        <button type="button" class="btn slim ghost" data-act="jrAsk" data-v="${n.id}">Ask Claude</button>
+        <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit Claude's reply":"Add Claude's reply"}</button>
+        <button type="button" class="btn slim ghost" data-act="noteDel" data-v="${n.id}">${armed==="nd"+n.id?"Tap again to delete":"Delete"}</button>
+      </div>
+      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via Claude":""}</div>`
+        : `<div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><select data-nd="${n.id}" style="flex:1;min-width:0">${dests.map(d=>`<option value="${esc(d.k)}" ${d.k===sug?"selected":""}>${esc(d.label)}</option>`).join("")}</select><button type="button" class="btn slim" style="flex:none;width:auto" data-act="noteFile" data-v="${n.id}">File it</button></div>`}
+    </div>`; };
+  return `<div class="section spread"><h1>Dive diary</h1><button type="button" class="btn slim ghost" data-tab="coach">Done</button></div>
+  <div class="section"><div class="panel stack">
+    <textarea id="noteText" rows="4" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="How did the dive go? Gear, weighting, buoyancy, air, anything you noticed. Works offline; tap the mic to dictate."></textarea>
+    <button type="button" class="btn" data-act="noteAdd">Add entry</button>
+    <p class="small muted">The coach answers straight away from your gear, weighting and saved learnings, offline. For a fuller answer, tap Ask Claude on an entry, paste it into a Claude chat, then paste the answer back.</p>
+  </div></div>
+  ${true? `<div class="section"><div class="seg" role="group" aria-label="Search scope" style="margin-bottom:8px">${[["diary","Diary only"],["app","Whole app"]].map(([k,l])=>`<button type="button" class="${NI.scope===k?"on":""}" data-act="srScope" data-v="${k}">${l}</button>`).join("")}</div>
+    <input type="text" inputmode="search" id="diaryQ" value="${esc(NI.q)}" placeholder="${NI.scope==="app"?"Search the whole app":"Search your diary"}" style="width:100%">
+    ${NI.scope==="app"? `<div class="panel" id="srBox" style="margin-top:8px">${srHtml()}</div>` : `<div class="chips" style="margin-top:8px">${[["","All"],["weight","Weighting"],["buoy","Buoyancy"],["trim","Trim"],["air","Air"],["cramp","Cramps"],["mask","Mask"],["ears","Ears"],["cold","Cold"],["current","Current"],["comp","Computers"],["reg","Regulator"],["bcd","BCD"],["red","Warning signs"]].map(([k,l])=>`<button type="button" class="chip ${NI.topic===k?"on":""}" data-act="diaryTopic" data-v="${k}">${l}</button>`).join("")}</div>`}
+    <div class="small muted" id="diaryCount" style="margin-top:6px"></div></div>` : ""}
+  ${NI.scope==="app"? "" : all.length? all.map(item).join("") : `<div class="section"><p class="small muted">No entries yet. Write about your last dive in a few lines; there's no need to log every dive.</p></div>`}
+  <div class="section"><details class="fa"><summary><b>Tidy up several entries with Claude</b><span class="d">${open.length} unfiled</span></summary><div class="body stack">
+    <p class="small">Copies all unfiled entries with instructions. Paste them into a Claude chat, then paste the import code it sends back. Each entry is filed to Coach, Weight or the right gear item.</p>
+    <div class="row"><button type="button" class="btn slim" data-act="noteClaude" ${open.length?"":"disabled"}>Copy entries for Claude</button><button type="button" class="btn slim ghost" data-act="noteImpToggle">${NI.imp?"Close import":"Paste import code"}</button></div>
+    ${NI.imp? `<textarea id="impText" rows="5" style="width:100%;font:inherit;font-size:13px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="NEUTRAL-IMPORT [ ... ]"></textarea><button type="button" class="btn slim" data-act="noteImport">Import</button>` : ""}
+  </div></details></div>`;
 }
 function viewGear(){
   if(MKS.guide==="trip") return viewTrip();
@@ -2356,7 +2678,28 @@ const ART = {
   turtle: ()=>hand(F(FLAT,{x:60,y:60,t:[-80,22]}))+hand(F(FLAT,{x:60,y:54,m:1,t:[-80,22]}))+curve(14,54,10,66,20,74)+curve(106,54,110,66,100,74),
   shark: ()=>head(60,74,22)+blade({x:60,y:46,s:.75,bare:1}),
   ray: ()=>hand(F(FLAT,{x:42,y:62,r:-70,s:.85,t:[-50,22]}))+hand(F(FLAT,{x:78,y:62,r:70,m:1,s:.85,t:[-50,22]}))+curve(6,40,10,26,22,24)+curve(114,40,110,26,98,24),
-  octo: ()=>hand({x:60,y:30,r:180,f:[[-16,34],[-5,40],[5,38],[16,30]],t:[-30,20]})+marks([[38,86,4,4],[50,92,0,6],[66,92,0,6],[80,86,-4,4]])
+  octo: ()=>hand({x:60,y:30,r:180,f:[[-16,34],[-5,40],[5,38],[16,30]],t:[-30,20]})+marks([[38,86,4,4],[50,92,0,6],[66,92,0,6],[80,86,-4,4]]),
+  school: ()=>hand(F(FLAT,{x:58,y:52,r:90,s:.8}))+curve(14,82,34,92,54,82)+curve(54,82,74,72,94,82),
+  moray: ()=>hand({x:56,y:58,r:90,f:[[0,30],[0,33],[0,31],[0,25]],spread:0,t:[70,24],s:.85})+arrow(102,34,102,70,true),
+  grouper: ()=>hand({x:58,y:58,r:90,f:[[-24,30],[-20,33],[-16,31],[-12,25]],t:[70,26],s:.85})+marks([[100,40,6,-4],[100,74,6,4]]),
+  frog: ()=>hand({x:60,y:68,f:[[6,28],0,0,0],t:"fold",s:.9})+marks([[52,16,-6,-4],[70,14,6,-4]]),
+  puffer: ()=>hand({x:42,y:56,r:-35,f:[[30,24],[36,26],[42,24],[48,20]],t:[-40,18],s:.75})+hand({x:78,y:56,r:35,m:1,f:[[30,24],[36,26],[42,24],[48,20]],t:[-40,18],s:.75})+arrow(60,28,60,10)+arrow(26,30,12,18)+arrow(94,30,108,18),
+  barracuda: ()=>blade({x:52,y:56,r:90,s:.85})+arrow(100,30,100,80,true),
+  nudi: ()=>hand(F(FLAT,{x:60,y:74,r:90,s:.75}))+hand(F(V2,{x:58,y:40,s:.62})),
+  shrimp: ()=>hand(F(V2,{x:52,y:62,r:70,s:.85}))+marks([[98,30,8,-4],[102,42,8,0],[100,54,8,4]]),
+  crab: ()=>hand({x:36,y:60,f:[[14,24],[18,26],0,0],t:[-50,22],s:.75})+hand({x:84,y:60,m:1,f:[[14,24],[18,26],0,0],t:[-50,22],s:.75})+curve(24,18,34,12,42,20)+curve(96,18,86,12,78,20),
+  lobster: ()=>hand(F(V2,{x:38,y:64,s:.78,r:-15}))+hand(F(V2,{x:82,y:64,s:.78,r:15,m:1}))+curve(26,22,18,14,12,22)+curve(94,22,102,14,108,22),
+  seahorse: ()=>hand({x:56,y:64,f:[[50,22],0,0,0],t:"fold",s:.9})+arrow(100,30,100,76,true),
+  manta: ()=>torso(60,64,28,100)+head(60,42,15)+capC("M32 72L6 56",10,P.sleeve)+capC("M88 72L114 56",10,P.sleeve)+curve(4,40,12,30,22,34)+curve(116,40,108,30,98,34),
+  eagle: ()=>hand(F(FLAT,{x:42,y:52,r:-70,s:.72,t:[-50,22]}))+hand(F(FLAT,{x:78,y:52,r:70,m:1,s:.72,t:[-50,22]}))+hand(F(POINT,{x:60,y:86,r:180,s:.5}))+curve(6,32,10,20,22,18)+curve(114,32,110,20,98,18),
+  whale: ()=>head(60,66,18)+blade({x:60,y:40,s:.6,bare:1})+arrow(34,92,6,92)+arrow(86,92,114,92),
+  hammer: ()=>head(60,58,22)+hand(F(FIST,{x:24,y:50,s:.55,r:-90}))+hand(F(FIST,{x:96,y:50,s:.55,r:90,m:1})),
+  dolphin: ()=>blade({x:36,y:64,r:55,s:.75})+curve(14,90,52,8,100,70),
+  lion: ()=>hand({x:38,y:58,f:[[-32,30],[-12,34],[10,32],[30,26]],t:[-75,20],s:.75})+hand({x:82,y:58,m:1,f:[[-32,30],[-12,34],[10,32],[30,26]],t:[-75,20],s:.75})+marks([[14,14,4,6],[60,8,0,8],[106,14,-4,6]]),
+  seasnake: ()=>hand(F(POINT,{x:40,y:60,r:90,s:.85}))+curve(80,60,90,46,100,60)+curve(100,60,108,72,116,60),
+  jelly: ()=>hand({x:56,y:40,r:180,f:[[-10,30],[-4,34],[4,32],[10,26]],t:[-20,20],s:.8})+arrow(104,80,104,30),
+  trigger: ()=>hand({x:56,y:68,f:[[0,30],0,0,0],t:"fold",s:.9})+arrow(98,22,98,58,true),
+  cuttle: ()=>hand({x:74,y:58,r:-90,f:[[-8,30],[-3,33],[3,31],[8,25]],t:[-20,18],s:.8})+marks([[26,46,-6,-2],[24,58,-8,0],[26,70,-6,2]])+arrow(70,90,100,90)
 };
 function svg(id){ const f = ART[id]; if(!f) return ""; return `<svg class="sigsvg" viewBox="0 0 120 100" role="img" aria-hidden="true">${f()}</svg>`; }
 return {svg, P, ART};
@@ -2379,7 +2722,7 @@ function viewSignals(){
   const list = SIGNALS.filter(x=> SG.cat==="All" || (SG.cat==="Starred"? S.sigFav.includes(x[0]) : x[1]===SG.cat));
   const link = S.sigLink;
   return `<div class="section"><h1>Hand signals</h1>
-    <p class="small muted">Common recreational signals. They vary by agency, region and dive op, so agree on them with your buddy before every dive. Starred signals appear in your pre-dive.</p></div>
+    <p class="small muted">Common recreational signals. They vary by agency, region and dive op, so agree on them with your buddy before every dive. Starred signals appear in your predive checks. Marine life signals vary most: agree them at the dive briefing.</p></div>
   <div class="section"><div class="row"><button type="button" class="btn slim" data-act="sgQuiz" data-v="all">Quiz me: all</button><button type="button" class="btn slim ghost" data-act="sgQuiz" data-v="star">Quiz me: starred</button></div></div>
   <div class="section"><div class="chips">${cats.map(c=>`<button type="button" class="chip ${SG.cat===c?"on":""}" data-act="sgCat" data-v="${c}">${c}</button>`).join("")}</div></div>
   <div class="section"><div class="panel">${list.map(x=>sigCard(x, `<button type="button" class="star ${S.sigFav.includes(x[0])?"on":""}" data-act="sgStar" data-v="${x[0]}">${S.sigFav.includes(x[0])?"Starred":"Star"}</button>`)).join("") || `<p class="small muted">Nothing starred yet.</p>`}</div></div>
@@ -2486,8 +2829,8 @@ function viewMe(){
     <div class="row" style="flex-wrap:nowrap"><input type="text" id="newCue" placeholder="Add a reminder"><button type="button" class="btn slim" data-act="addCue">Add</button></div>
   </div></div>
   <div class="section" id="backupPanel"><h3>Backup</h3><div class="panel stack">
-    <p class="small muted">Dives are stored in this browser on this phone. ${S.backup.at? `Last backup ${new Date(S.backup.at).toLocaleDateString()}.` : "No backup yet."} You'll get a reminder every 5 dives.</p>
-    ${ai.downloads? `<button type="button" class="btn ghost" data-act="export">Export backup file</button>` : ""}
+    <p class="small muted">Your diary, gear, notes and settings are stored only on this phone. ${S.backup.at? `Last backup ${new Date(S.backup.at).toLocaleDateString()}.` : "No backup yet."} You'll get a reminder when it's been a month and things have changed.</p>
+    ${ai.downloads? `<button type="button" class="btn ghost" data-act="export">Export backup file</button>` : `<button type="button" class="btn ghost" data-act="saveFile">Save backup file</button>`}
     <button type="button" class="btn ghost" data-act="copyBackup">Copy backup to clipboard</button>
     <p class="small muted">Copy, then paste into a note or email to yourself.</p>
     <label class="f">Restore from a backup file<input type="file" id="importFile" accept="application/json,.json"></label>
@@ -2499,6 +2842,7 @@ function viewMe(){
     <p><span class="pill info">Rules</span> Always on, works offline. One change per dive, safety-biased: it never removes weight after a rise at the 5 m check or a hard safety stop.</p>
     <p><span class="pill ${ai.sample?"good":"warn"}">Claude</span> ${ai.sample? "Available here. Used only when you tap it." : "Not available in this view."}</p>
   </div></div>
+  <div class="section"><h3>Dive log</h3><div class="panel stack small"><p class="muted">Optional: your dive computer is the main log. Dives you log here feed the air-use chart and the no-fly timer.</p><div class="row"><button type="button" class="btn slim ghost" data-tab="log">Open dive log</button><button type="button" class="btn slim ghost" data-tab="dive">Log a dive</button></div></div></div>
   <div class="section"><h3>About and disclaimer</h3><div class="panel stack small">${DISCLAIMER}<p class="muted">${esc(COPYRIGHT)}</p></div></div>`;
 }
 
@@ -2553,6 +2897,7 @@ function setField(d, f, raw, t){
 
 document.addEventListener("input", e=>{
   const el = e.target;
+  if(el.id==="diaryQ"){ NI.q = el.value; if(NI.scope==="app"){ const b = document.getElementById("srBox"); if(b) b.innerHTML = srHtml(); } else diaryFilter(); return; }
   if(el.dataset && el.dataset.f && S.draft && el.id!=="coachKey"){
     setField(S.draft, el.dataset.f, el.value, el.dataset.t); save();
     if(S.draft.stage==="plan" && (el.tagName==="SELECT" || el.dataset.f.startsWith("w."))) updatePlanCoach();
@@ -2637,7 +2982,7 @@ document.addEventListener("click", async e=>{
   }
   const act = b.dataset.act, v = b.dataset.v; if(!act) return;
   const d = S.draft;
-  if(act!=="delDive" && act!=="reset" && act!=="discard" && act!=="skillDelLog" && act!=="tripReset" && act!=="delLearn" && act!=="certDelSpec" && act!=="certDel" && act!=="guideHide" && act!=="guideDel" && act!=="gearDel" && act!=="incClose" && act!=="incDelPast") armed = null;
+  if(act!=="delDive" && act!=="reset" && act!=="discard" && act!=="skillDelLog" && act!=="tripReset" && act!=="delLearn" && act!=="certDelSpec" && act!=="certDel" && act!=="noteDel" && act!=="guideHide" && act!=="guideDel" && act!=="gearDel" && act!=="incClose" && act!=="incDelPast") armed = null;
   switch(act){
     case "certEdit": if(CE){ document.querySelectorAll("[data-cl]").forEach(el=>{ const [id,f] = el.dataset.cl.split("|"); const x = S.certs.list.find(y=>y.id===id); if(x) x[f] = el.value.trim(); }); save(); } CE = !CE; render(); break;
     case "certSave": document.querySelectorAll("[data-cl]").forEach(el=>{ const [id,f] = el.dataset.cl.split("|"); const x = S.certs.list.find(y=>y.id===id); if(x) x[f] = el.value.trim(); }); CE = false; save(); render(); toast("Saved"); break;
@@ -2708,6 +3053,31 @@ document.addEventListener("click", async e=>{
     case "gpRestore": S.hiddenGuides = (S.hiddenGuides||[]).filter(x=>x!==v); GPROMPT = null; save(); render(); toast("Guide restored"); break;
     case "gpCreate": { const x = (S.gear||[]).find(y=>y.id===v); if(x){ GED = newGuideFrom(x); GPROMPT = null; GE = null; GLE = false; MKS.guide = null; MKS.sec = null; render(); window.scrollTo(0,0); } break; }
     case "ack": S.ack = 1; save(); render(); window.scrollTo(0,0); break;
+    case "noteAdd": { const el = $("#noteText"); const t = el? el.value.trim() : ""; if(!t){ toast("Type a note first"); break; } S.inbox = S.inbox||[]; S.inbox.push({id:uid(), t:today(), ts:Date.now(), text:t}); if(v==="today") tab = "notes"; save(); render(); window.scrollTo(0,0); toast("Entry added"); break; }
+    case "noteFile": { const n = (S.inbox||[]).find(x=>x.id===v); const sel = document.querySelector(`[data-nd="${v}"]`); if(n && sel){ if(fileTo(sel.value, n.text)){ n.filed = {dest:sel.value, label:destLabel(sel.value), at:today()}; save(); render(); toast("Filed to "+destLabel(sel.value)); } } break; }
+    case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
+    case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
+    case "srGo": { const r = NI.res[+v]; if(!r) break; const g = r.go;
+      if(g.tab==="notes"){ NI.scope = "diary"; NI.q = g.q||NI.q; render(); break; }
+      if(g.region) S.emergency.region = g.region;
+      tab = g.tab; GE = g.gear || null; if(g.guide){ MKS.guide = g.guide; MKS.sec = g.sec || null; } else if(g.tab==="gear"){ MKS.guide = null; MKS.sec = null; }
+      armed = null; save(); render(); window.scrollTo(0,0); break; }
+    case "bcTick": S.bc = S.bc || {}; if(S.bc[v]) delete S.bc[v]; else S.bc[v] = 1; save(); { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
+    case "surf": S.surf = {at:Date.now(), hrs:+v}; save(); render(); toast("No-fly timer started"); break;
+    case "surfClear": S.surf = null; save(); render(); break;
+    case "saveFile": await saveBackupFile(); break;
+    case "gearOpen": tab = "gear"; GE = v; MKS.guide = null; MKS.sec = null; render(); window.scrollTo(0,0); break;
+    case "tripOpen": tab = "gear"; GE = null; MKS.guide = "trip"; MKS.sec = null; render(); window.scrollTo(0,0); break;
+    case "bcGroup": BC_OPEN[v] = !BC_OPEN[v]; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
+    case "bcReset": S.bc = {}; save(); render(); window.scrollTo(0,0); toast("Checks reset"); break;
+    case "diaryTopic": NI.topic = v; render(); break;
+    case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a Claude chat."); }catch(err){ prompt("Copy this text", t); } NI.reply = v; render(); break; }
+    case "jrReplyToggle": NI.reply = v || null; render(); break;
+    case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Reply saved"); } break; }
+    case "mkGuideGo": tab = "gear"; GE = null; MKS.guide = v; MKS.sec = null; render(); window.scrollTo(0,0); break;
+    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a chat with Claude."); }catch(err){ prompt("Copy this text", t); } break; }
+    case "noteImpToggle": NI.imp = !NI.imp; render(); break;
+    case "noteImport": { const el = $("#impText"); try{ const n = importCode(el? el.value : ""); NI.imp = false; save(); render(); toast(n+" item"+(n===1?"":"s")+" filed"); }catch(err){ toast("That code didn't read. Paste the whole reply from Claude."); } break; }
     case "gearAdd": GE = "new"; render(); break;
     case "gearEdit": GE = v; render(); break;
     case "gearCancel": GE = null; render(); break;
@@ -2792,7 +3162,7 @@ document.addEventListener("click", async e=>{
     case "aiStop": aiCtl && aiCtl.abort(); break;
     case "sgCat": SG.cat = v; render(); break;
     case "sgStar": { const i = S.sigFav.indexOf(v); if(i>=0) S.sigFav.splice(i,1); else S.sigFav.push(v); save(); render(); break; }
-    case "sgQuiz": {
+    case "sgQuiz": { tab = "signals";
       let ids = v==="star"? S.sigFav.filter(id=>SIG_BY[id]) : SIGNALS.map(x=>x[0]);
       if(!ids.length){ toast("Star some signals first"); break; }
       ids = ids.slice(); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; }
