@@ -574,8 +574,9 @@ const DEFAULT_CUES = ["Breathe from the diaphragm","Tuck your butt, knees bent",
 /* ---------- state ---------- */
 let memOnly = false;
 function defaultWbase(){ return {suit:"full3", tank:"al80", water:"salt", bcd:"jacket", boots:"", pockets:0, trim:0, date:"", note:""}; }
-function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[]}; }
+function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[], wchecks:[]}; }
 function migrate(o){
+  if(!Array.isArray(o.wchecks)) o.wchecks = [];
   if(o.wbase===undefined) o.wbase = defaultWbase();
   if(!Array.isArray(o.sigFav)) o.sigFav = DEFAULT_SIGFAV.slice();
   if(typeof o.sigLink!=="string") o.sigLink = "";
@@ -957,6 +958,7 @@ function transferFrom(base, d){
   const bp = base.bcd==="bpw", np = d.bcd==="bpw";
   if(bp!==np) say(np? -2 : 2, np? "To backplate and wing" : "From backplate to BCD");
   const bd = bootsDelta(base.boots, d.boots); if(bd) say(bd, `Boots: ${BOOTS[base.boots]} to ${BOOTS[d.boots]}`);
+  if(base.bw && S.profile.weightKg && Math.abs(S.profile.weightKg - base.bw) >= 2) say(bwAdj(base.bw, S.profile.weightKg, d.suit), `Body weight ${both(base.bw)} then, ${both(S.profile.weightKg)} now`);
   const pc = base.rec && base.rec.change;
   if(base.check!=="eye" && pc && (pc.type==="add"||pc.type==="remove")) say(pc.type==="add"? pc.kg : -pc.kg, "Coach's pending change from that dive");
   return {delta, lines};
@@ -1464,6 +1466,115 @@ function debriefView(d){
 
 /* --- Coach tab --- */
 
+
+/* ---------- Weight check: record what you wore, get feedback, look it up later ---------- */
+let WK = null, LK = {key:null};
+const WK_Q = [
+  ["stop","At the safety stop",[["sank","Sank"],["right","Just right"],["floaty","Floaty"]]],
+  ["tk","Tank at the end",[["low","Near reserve"],["half","Half or more"]]],
+  ["desc","Descent",[["normal","Normal"],["hard","Hard to get down"]]],
+  ["tr","Trim",[["level","Level"],["feet","Feet sink"],["head","Head down"]]]
+];
+function wkKey(c){ return keyOf(c)+"|"+(c.boots||""); }
+function wkSetup(c){ return `${SUITS[c.suit]||c.suit} · ${(TANKS[c.tank]||{}).s||c.tank} · ${BCDS[c.bcd]||c.bcd} · ${c.boots? (BOOTS[c.boots]||c.boots) : "boots not set"} · ${c.water==="fresh"?"Fresh":"Salt"}`; }
+function wkInit(){
+  const l = (S.wchecks||[]).slice(-1)[0], b = S.wbase || {};
+  const src = l || {suit:b.suit||"shorty3", tank:b.tank||"al80", bcd:b.bcd||"back", boots:b.boots||"", water:b.water||"salt", fins:"", pockets:b.pockets||0, trim:b.trim||0, gear:[]};
+  WK = {suit:src.suit, tank:src.tank, bcd:src.bcd, boots:src.boots||"", water:src.water, fins:src.fins||"", gear:(src.gear||[]).slice(),
+        pockets: l? l.next.pockets : (src.pockets||0), trim: l? l.next.trim : (src.trim||0), bw:S.profile.weightKg, stop:null, tk:null, desc:null, tr:null, note:"", last:null};
+}
+function tankSwing(t){ const L = (TANKS[t]||{}).L || 11.1; return Math.max(0.5, half(L*60*0.0013)); }
+function bwAdj(from, to, suit){ const pct = (SUIT_PCT[suit]||[.06,0])[0]; return half((to-from)*pct); }
+function wkFeedback(c){
+  const out = [], sw = tankSwing(c.tank), full = c.tk==="half"; let d = 0, good = false, warn = false;
+  if(c.stop==="right"){
+    if(full){ d = sw; out.push(`Just right with a fuller tank means about ${U.wtxt(sw)} light by the time it's near reserve. Add ${U.wtxt(sw)} (or carry it as a spare) and recheck near reserve.`); }
+    else { good = true; out.push("Just right at the stop with a near-empty tank: this is your number for this setup. Save it as your known weighting below."); }
+  } else if(c.stop==="sank"){
+    if(full){ out.push(`Sinking with a fuller tank is partly the air you still had (about ${U.wtxt(sw)}). Keep the same lead and recheck near reserve. If you still sink then, remove ${U.wtxt(1)}.`); }
+    else { d = -1; out.push(`You sank with a near-empty tank, so you're carrying extra lead. Remove ${U.wtxt(1)} and recheck.`); }
+  } else if(c.stop==="floaty"){
+    warn = true; d = full? half(1+sw) : 1;
+    out.push(`Floaty at the stop is the one to fix first: you can't hold a safety stop when you're light. Add ${U.wtxt(d)}${full?`, including about ${U.wtxt(sw)} for the air you'll breathe down`:""}.`);
+  }
+  if(c.desc==="hard"){
+    if(c.stop==="floaty") out.push("The hard descent fits being light. The extra lead above should fix both.");
+    else out.push("Hard descent but not light at the stop: don't add lead for it. Exhale fully, dump all BCD air (right shoulder high), go down feet first, and use the line. Most hard descents are air left in the BCD or suit, or a held breath.");
+  }
+  const after = {pockets:c.pockets||0, trim:c.trim||0};
+  if(d > 0) after.pockets = r1(after.pockets + d);
+  if(d < 0){ let left = -d; const tp = Math.min(after.pockets, left); after.pockets = r1(after.pockets - tp); left = r1(left - tp); if(left > 0) after.trim = r1(Math.max(0, after.trim - left)); }
+  if(c.tr==="feet"){ if(after.pockets >= 1){ after.pockets = r1(after.pockets-1); after.trim = r1(after.trim+1); out.push(`Feet sinking: move ${U.wtxt(1)} from the weight pockets up to the trim pockets, or raise the tank about 5 cm in the cam band.`); } else out.push("Feet sinking: raise the tank about 5 cm in the cam band. Buoyant fins also lift the feet."); }
+  if(c.tr==="head"){ if(after.trim >= 1){ after.trim = r1(after.trim-1); after.pockets = r1(after.pockets+1); out.push(`Head down: move ${U.wtxt(1)} from the trim pockets down to the weight pockets, or lower the tank about 5 cm.`); } else out.push("Head down: lower the tank about 5 cm in the cam band."); }
+  const fn = finsNorm(c.fins); if(fn && /seawing|nova/.test(fn) && c.tr==="head") out.push("Seawing fins are positively buoyant, which lifts the feet and adds to a head-down tilt.");
+  if(!out.length) out.push("Pick how it went at the safety stop to get feedback.");
+  return {lines:out, d, good, warn, next:after};
+}
+function wkDive(c){
+  const w = c.next || {pockets:c.pockets, trim:c.trim};
+  const d = {date:c.date, site:"weight check", suit:c.suit, tank:c.tank, water:c.water, bcd:c.bcd, boots:c.boots||null, fins:c.fins||"", tankPos:"std", check:c.good?"eye":"none", weights:{belt:0, pockets:w.pockets||0, trim:w.trim||0, ankle:0}, bw:c.bw||null, wc:true};
+  d.key = keyOf(d); return d;
+}
+function wkSel(f, map, cur){ return `<select data-wk="${f}">${Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===(cur||"")?"selected":""}>${esc(typeof v==="string"?v:v.n)}</option>`).join("")}</select>`; }
+function wkCard(c){
+  const fb = wkFeedback(c), nt = (fb.next.pockets||0)+(fb.next.trim||0);
+  return `<div class="coachcard" id="wkFb" style="${fb.warn?"border-left:5px solid var(--bad)":""}"><span class="eyebrow">Feedback · ${esc(fmtD(c.date))}</span>
+    <div class="gear">Next dive: ${both(nt)}</div>
+    <p class="small">Weight pockets ${both(fb.next.pockets||0)}. Trim pockets ${both(fb.next.trim||0)}.${fb.d? ` (${fb.d>0?"add":"remove"} ${U.wtxt(Math.abs(fb.d))} from what you wore)` : ""}</p>
+    ${fb.lines.map(l=>`<p class="small">${esc(l)}</p>`).join("")}
+    ${fb.good? (S.wbase && S.wbase.date===c.date && keyOf(S.wbase)===keyOf(c) && Math.abs((S.wbase.pockets||0)+(S.wbase.trim||0)-(c.pockets||0)-(c.trim||0))<0.01? `<p class="small"><b>✓ Saved as your known weighting.</b></p>` : `<button type="button" class="btn slim" data-act="wkKnown" data-v="${c.id}">Save as my known weighting</button>`) : ""}
+  </div>`;
+}
+function wkView(){
+  if(!WK) wkInit();
+  const last = WK.last && (S.wchecks||[]).find(x=>x.id===WK.last);
+  const fins = (S.gear||[]).filter(g=>g.type==="Fins").map(g=>g.name).filter(Boolean);
+  const gearChips = (S.gear||[]).filter(g=>["Wetsuit","Fins","Boots","BCD","Tank"].includes(g.type) && g.name);
+  const q = ([f, label, opts]) => `<div class="small" style="font-weight:700;margin-top:8px">${label}</div><div class="chips" style="margin-top:4px">${opts.map(([k,l])=>`<button type="button" class="chip ${WK[f]===k?"on":""}" data-act="wkPick" data-v="${f}|${k}">${l}</button>`).join("")}</div>`;
+  return `<div class="section"><h3>Weight check</h3>
+    ${last? wkCard(last) : ""}
+    <div class="panel stack"${last?' style="margin-top:10px"':""}>
+      <p class="small muted">Right after a dive. Judge it at the safety stop on a normal breath with an empty BCD. Fields are filled from your last check, so usually only the lead changes.</p>
+      <div class="small" style="font-weight:700">1. Confirm your setup</div>
+      <label class="f">Exposure suit${wkSel("suit",SUITS,WK.suit)}</label>
+      <div class="grid2"><label class="f">Tank${wkSel("tank",TANKS,WK.tank)}</label><label class="f">BCD${wkSel("bcd",BCDS,WK.bcd)}</label></div>
+      <div class="grid2"><label class="f">Boots${wkSel("boots",Object.assign({"":"Not set"},BOOTS),WK.boots)}</label><label class="f">Water${wkSel("water",{salt:"Salt",fresh:"Fresh"},WK.water)}</label></div>
+      <div class="grid2"><label class="f">Fins<input type="text" data-wk="fins" list="wkFins" value="${esc(WK.fins||"")}" placeholder="model"></label><label class="f">Body weight today (${U.wu()})<input type="number" inputmode="decimal" data-wk="bw" value="${S.profile.weightKg==null?"":U.w(S.profile.weightKg)}"></label></div>
+      <datalist id="wkFins">${fins.map(f=>`<option value="${esc(f)}">`).join("")}</datalist>
+      ${gearChips.length? `<div class="small muted">Gear used (from My gear)</div><div class="chips">${gearChips.map(g=>`<button type="button" class="chip ${WK.gear.includes(g.name)?"on":""}" data-act="wkGear" data-v="${esc(g.id)}">${esc(g.name)}</button>`).join("")}</div>` : ""}
+      <div class="small" style="font-weight:700;margin-top:6px">2. Lead you wore</div>
+      <div class="grid2"><label class="f">Weight pockets (${U.wu()})<input type="number" inputmode="decimal" step="0.5" data-wk="pockets" value="${U.w(WK.pockets||0)}"></label><label class="f">Trim pockets (${U.wu()})<input type="number" inputmode="decimal" step="0.5" data-wk="trim" value="${U.w(WK.trim||0)}"></label></div>
+      <div class="small muted">Total ${both((WK.pockets||0)+(WK.trim||0))}</div>
+      <div class="small" style="font-weight:700;margin-top:6px">3. How it went</div>
+      ${WK_Q.map(q).join("")}
+      <label class="f" style="margin-top:8px">Note (optional)<input type="text" data-wk="note" value="${esc(WK.note||"")}" placeholder="e.g. new suit, rental BCD, site"></label>
+      <button type="button" class="btn" data-act="wkSave">Save check and get feedback</button>
+    </div></div>`;
+}
+function wkLookup(){
+  const all = (S.wchecks||[]).slice(); if(!all.length) return `<div class="section"><h3>What worked last time</h3><p class="small muted">Your weight checks show up here by setup, so after a break you can see what you wore last time, your body weight then and how it went.</p></div>`;
+  const keys = []; all.slice().reverse().forEach(c=>{ const k = wkKey(c); if(!keys.includes(k)) keys.push(k); });
+  if(!LK.key || !keys.includes(LK.key)) LK.key = (WK && keys.includes(wkKey(WK)))? wkKey(WK) : keys[0];
+  const list = all.filter(c=>wkKey(c)===LK.key), good = list.filter(c=>c.good), ref = good[good.length-1] || list[list.length-1];
+  const fb = wkFeedback(ref), w = ref.good? {pockets:ref.pockets||0, trim:ref.trim||0} : fb.next, tot = (w.pockets||0)+(w.trim||0);
+  const now = S.profile.weightKg, adj = (ref.bw && now && Math.abs(now-ref.bw) >= 1)? bwAdj(ref.bw, now, ref.suit) : 0;
+  const pill = {sank:["bad","Sank"],right:["good","Right"],floaty:["bad","Floaty"]};
+  return `<div class="section"><h3>What worked last time</h3>
+    <label class="f">Setup<select id="lkKey">${keys.map(k=>{ const c = all.filter(x=>wkKey(x)===k).pop(); return `<option value="${esc(k)}" ${k===LK.key?"selected":""}>${esc(wkSetup(c))}</option>`; }).join("")}</select></label>
+    <div class="coachcard" style="margin-top:8px"><span class="eyebrow">${ref.good? "Last time it was just right" : "No check marked just right yet. Coach's number from the last check"}</span>
+      <div class="gear">${both(tot)} total</div>
+      <p class="small">Weight pockets ${both(w.pockets||0)}. Trim pockets ${both(w.trim||0)}. ${esc(fmtD(ref.date))}.</p>
+      <p class="small">Body weight then ${ref.bw? both(ref.bw) : "not recorded"}, now ${now? both(now) : "not set"}.${adj? ` Adjusted for the change: <b>${both(Math.max(0,tot+adj))}</b> (${adj>0?"add":"remove"} ${U.wtxt(Math.abs(adj))}).` : ""}</p>
+      ${ref.fins||(ref.gear||[]).length? `<p class="small muted">Gear: ${esc([ref.fins, ...(ref.gear||[])].filter(Boolean).join(", "))}</p>` : ""}
+      ${ref.note? `<p class="small muted">Note: ${esc(ref.note)}</p>` : ""}
+      ${adj && Math.abs(now-ref.bw) >= 4.5? `<p class="small">Big body weight change: treat the number as a start and do a surface check and a safety stop check.</p>` : ""}
+      <button type="button" class="btn slim ghost" data-act="wkLoad" data-v="${ref.id}">Use this setup for my next check</button>
+    </div>
+    <div class="panel tbl" style="margin-top:8px"><table><thead><tr><th>Date</th><th class="n">Lead</th><th>Stop</th><th class="n">Body</th><th></th></tr></thead><tbody>${list.slice().reverse().map(c=>{ const p = pill[c.stop]||["info","–"];
+      return `<tr><td>${esc(fmtD(c.date))}</td><td class="n">${U.w((c.pockets||0)+(c.trim||0))}</td><td><span class="pill ${p[0]}">${p[1]}</span>${c.tk==="half"?' <span class="small muted">full tank</span>':""}</td><td class="n">${c.bw? U.w(c.bw) : "–"}</td><td><button type="button" class="btn slim ghost" style="width:auto;padding:4px 8px" data-act="wkDel" data-v="${c.id}">${armed==="wk"+c.id?"Sure?":"✕"}</button></td></tr>`; }).join("")}</tbody></table></div>
+    <p class="small muted" style="margin-top:6px">Lead and body weight in ${U.wu()}. Body-weight adjustment is a rule of thumb; let the safety stop check set the real number.</p>
+  </div>`;
+}
 /* --- known weighting and the weight calculator --- */
 function wbaseDive(){
   const b = S.wbase; if(!b || !(b.pockets||b.trim)) return null;
@@ -1472,7 +1583,8 @@ function wbaseDive(){
 }
 function pickBase(){
   const all = sorted(), real = all.filter(x=>!x.example && !x.quick);
-  return real.find(x=>x.check==="eye") || wbaseDive() || all.find(x=>x.check==="eye") || all[0] || null;
+  const wg = (S.wchecks||[]).filter(c=>c.good).map(wkDive).pop();
+  return wg || real.find(x=>x.check==="eye") || wbaseDive() || all.find(x=>x.check==="eye") || all[0] || null;
 }
 let WC = null;
 function wcInit(){ const l = sorted().find(x=>!x.example); WC = {suit:"full3", tank:(l&&l.tank)||(S.wbase&&S.wbase.tank)||"al80", water:"salt", bcd:(l&&l.bcd)||(S.wbase&&S.wbase.bcd)||"jacket", boots:""}; }
@@ -1502,14 +1614,16 @@ function wtTable(){
     <li><b>Lungs:</b> a relaxed breath at the check. A big held breath hides about 1 to 2 kg (2 to 4 lb).</li></ul></div>`;
   return `<div class="section"><h3>Quick table by suit</h3>${body}${tips}</div>`;
 }
-function viewWeight(){ return `<div class="section"><h1>Weighting</h1><p class="small muted">Starting lead for any suit, tank and water, from your body weight and your known weighting. The 5 m check on a logged dive always beats these numbers.</p></div>${calcView()}`; }
+function viewWeight(){ return `<div class="section"><h1>Weighting</h1><p class="small muted">After a dive, record what you wore and how it went. Before a dive, look up what worked last time or get a starting number for a new setup.</p></div>${wkView()}${wkLookup()}${calcView()}`; }
 function calcView(){
   if(!WC) wcInit();
   const b = S.wbase || {}, kb = wbaseDive();
   const k = keyOf(WC), h = divesFor(k).filter(x=>!x.example), hc = h.filter(x=>x.check==="eye");
+  const wcs = (S.wchecks||[]).filter(c=>keyOf(c)===k).map(wkDive), wl = wcs[wcs.length-1], hl = hc[hc.length-1] || h[h.length-1];
   let base, how;
-  if(h.length){ base = hc[hc.length-1] || h[h.length-1]; how = `Your ${esc(base.date)}${base.site?` ${esc(base.site)}`:""} dive in this exact setup${base.check==="eye"?", confirmed at the 5 m check":", not yet confirmed at the 5 m check"}.`; }
-  else { base = pickBase(); how = base? (base.known? `Your known weighting: ${esc(keyLabel(base.key))}.` : `Your ${esc(base.date)}${base.site?` ${esc(base.site)}`:""} dive (${esc(keyLabel(base.key))}).`) : ""; }
+  if(wl && (!hl || wl.date >= hl.date)){ base = wl; how = `Your ${esc(fmtD(wl.date))} weight check in this exact setup${wl.check==="eye"?", just right at the safety stop":", with the coach's change applied"}.`; }
+  else if(h.length){ base = hc[hc.length-1] || h[h.length-1]; how = `Your ${esc(base.date)}${base.site?` ${esc(base.site)}`:""} dive in this exact setup${base.check==="eye"?", confirmed at the 5 m check":", not yet confirmed at the 5 m check"}.`; }
+  else { base = pickBase(); how = base? base.wc? `Your ${esc(fmtD(base.date))} weight check (${esc(keyLabel(base.key))}).` : (base.known? `Your known weighting: ${esc(keyLabel(base.key))}.` : `Your ${esc(base.date)}${base.site?` ${esc(base.site)}`:""} dive (${esc(keyLabel(base.key))}).`) : ""; }
   let out = "";
   if(base){
     const t = transferFrom(base, WC), tot = Math.max(0, totalW(base.weights) + t.delta);
@@ -2249,10 +2363,13 @@ function myGearHtml(){
     ${due? `<p class="small" style="color:var(--bad);margin-top:6px">${due} item${due>1?"s":""} due for service within 60 days.</p>`:""}
   </div>`;
 }
+const AI = {name:"AI", ask:"Ask AI (copy)", reply:"AI reply", answer:"the AI's answer", url:"https://claude.ai/new", open:"Open Claude.ai", where:"your AI app (ChatGPT, Claude, Gemini or any other)", hint:"Any AI chat app works. If you don't have one, Claude.ai has a free plan."};
 // ---------- Journal coach (offline, rule-based) ----------
 const COACH_RULES = [
   {k:"red", words:["numb","tingl","joint pain","rash","marbl","dizz","vertigo","chest pain","short of breath","shortness of breath","confus","weakness","paralys","can't feel","cannot feel","itchy skin","extreme fatigue","very tired after"],
    title:"Possible warning signs", tips:["Numbness, tingling, joint pain, skin rash, dizziness, unusual fatigue or breathing trouble after a dive can be decompression illness. Don't wait to see if it passes.","Breathe 100% oxygen if available, lie flat, drink water if fully alert, and call DAN (+1-919-684-9111) or local EMS. The SOS tab has the workflow.","No more diving until a diving doctor has cleared you."], red:true},
+  {k:"swim", words:["swim test","swimming","snorkel","tread","towing"," tow ","stamina","fitness","vo2","laps","winded","cardio","out of breath","400 m","800 m","400m","800m"],
+   title:"Swimming and fitness", tips:["Divemaster-level stamina tests usually cover a timed swim (400 m), a 15-minute tread or float, a timed snorkel swim (800 m) and a 100 m tired-diver tow. Pace beats speed: pick a stroke you can hold and start slower than feels necessary.","Swim: long, smooth exhales into the water; breathe every 2 or 3 strokes. If you tire, switch to breaststroke rather than stopping.","Snorkel swim: face down, arms still, long kicks from the hip with straight-ish knees. Lift your head as little as possible to sight.","Tread or float: relax and lie back, keep some air in your lungs, scull with your hands and use a slow eggbeater or scissor kick. Save energy, don't fight the water.","Tow: keep the tired diver's face out of the water, talk to them, and use a steady kick you can hold the whole distance.","Training: two or three swims a week, with one interval set (for example 4 x 100 m with short rests) and one longer steady swim. Better fitness also cuts air use.","Chest pain, unusual breathlessness or dizziness when you exert yourself: stop and see a doctor before pushing harder."], next:"Do one timed practice swim at test distance this week and note your time."},
   {k:"weight", words:["weight","lead","lbs","pound","kg ","overweight","underweight","heavy","too light","ballast","pocket"],
    title:"Weighting", tips:["Do a weight check at 5 m with about 50 bar (700 psi) left: hold at eye level on a normal breath with an empty BCD.","Change weight by 1 kg (2 lb) at a time, and log the setup it applies to.","If you used a new suit, tank or boots, treat it as a new setup."], next:"Do the 5 m weight check at the end of the next dive."},
   {k:"buoy", words:["buoyan","float","sinking","sank","yo-yo","yoyo","popped up","shot up","ascended too","hover","neutral","bobbing","depth control"],
@@ -2295,7 +2412,7 @@ function coachTop(text){
   if(red) out += `<div style="background:color-mix(in srgb,var(--bad) 12%,transparent);border-radius:10px;padding:10px;margin-bottom:8px"><b style="color:var(--bad)">Possible warning signs.</b> <span class="small">Oxygen, lie flat, call DAN or EMS. No more diving until a diving doctor clears you.</span><div style="margin-top:6px"><button type="button" class="btn slim" style="background:var(--bad);color:#fff" data-tab="emergency">Open SOS</button></div></div>`;
   if(nx) out += `<div style="font-size:16px;line-height:1.35"><span class="small muted" style="display:block;text-transform:uppercase;letter-spacing:.05em;font-weight:700">Next dive</span><b>${esc(nx.next)}</b></div>`;
   if(topics.length) out += `<div class="small muted" style="margin-top:6px">Tips on: ${esc(topics.slice(0,4).join(", "))}</div>`;
-  if(!out) out = `<div class="small">No topic spotted. Add detail (weighting, buoyancy, air, a gear name) or tap <b>Ask Claude</b> for a fuller answer.</div>`;
+  if(!out) out = `<div class="small">No topic spotted. Add detail (weighting, buoyancy, air, a gear name) or tap <b>${esc(AI.ask)}</b> for a fuller answer.</div>`;
   return out;
 }
 function coachHtml(text, detailOnly){
@@ -2313,7 +2430,7 @@ function coachHtml(text, detailOnly){
   if(learn.length) parts.push(`<div><b>Related learnings you saved</b><ul>${learn.map(l=>`<li>${esc(l.title)}${l.cue?` <span class="muted">(cue: ${esc(l.cue)})</span>`:""}</li>`).join("")}</ul></div>`);
   const nx = hits.find(h=>h.next);
   if(nx && !detailOnly) parts.push(`<div><b>One change for next dive:</b> ${esc(nx.next)}</div>`);
-  if(!parts.length && !detailOnly) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>Ask Claude</b> for a fuller answer.</div>`);
+  if(!parts.length && !detailOnly) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>${esc(AI.ask)}</b> for a fuller answer.</div>`);
   return parts.join("");
 }
 function claudeOne(n){
@@ -2322,7 +2439,7 @@ function claudeOne(n){
   const learn = (S.learnings||[]).slice(-6).map(l=>`- ${l.title}`);
   return ["I'm a recreational diver. Please give concise, practical feedback on this dive, and one change to try next dive. Flag anything that could be a safety issue.",
     "", "My gear:", ...(gear.length? gear.map(g=>"- "+g) : ["- not recorded"]), "Known weighting: "+wb,
-    ...(learn.length? ["Recent things I'm working on:", ...learn] : []), "", `Dive entry (${n.t}):`, n.text].join("\n");
+    ...(learn.length? ["Recent things I'm working on:", ...learn] : []), ...((S.wchecks||[]).length? (c=>["Last weight check ("+c.date+"): "+wkSetup(c)+", "+both((c.pockets||0)+(c.trim||0))+", "+({sank:"sank",right:"just right",floaty:"floaty"}[c.stop]||"")+" at the safety stop"])(S.wchecks[S.wchecks.length-1]) : []), "", `Dive entry (${n.t}):`, n.text].join("\n");
 }
 // ---------- Notes inbox ----------
 // ---------- Companion: Today, Reference, folding, backup ----------
@@ -2345,7 +2462,7 @@ function autoFold(){
       const c = h3.querySelector(".chev"); if(c) c.textContent = now? "▴" : "▾"; try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(err){} });
   });
 }
-function hasUserData(){ return (S.inbox||[]).length || (S.dives||[]).some(x=>!x.example) || (S.gear||[]).some(g=>g.service||g.serial||(g.log||[]).length) || (S.learnings||[]).length > 0; }
+function hasUserData(){ return (S.inbox||[]).length || (S.wchecks||[]).length || (S.dives||[]).some(x=>!x.example) || (S.gear||[]).some(g=>g.service||g.serial||(g.log||[]).length) || (S.learnings||[]).length > 0; }
 function backupDue(){
   S.backup = S.backup || {};
   if(!S.backup.at) return hasUserData()? "Your diary and notes live only on this phone. Save a backup." : "";
@@ -2409,6 +2526,7 @@ function appSearch(q){
   const terms = String(q||"").toLowerCase().split(/\s+/).filter(Boolean); if(!terms.length) return [];
   const out = [], add = (area, title, text, go)=>{ const hay = (title+" "+text).toLowerCase(); if(terms.every(t=>hay.includes(t))){ const low = String(text).toLowerCase(); let i = -1; terms.forEach(t=>{ const j = low.indexOf(t); if(j>=0 && (i<0||j<i)) i = j; }); out.push({area, title, snip: i<0? String(text).slice(0,110) : (i>40?"\u2026":"")+String(text).slice(Math.max(0,i-40), Math.max(0,i-40)+130), go}); } };
   (S.inbox||[]).forEach(n=> add("Diary", fmtD(n.t), n.text+" "+(n.claude||""), {tab:"notes", q:terms.join(" ")}));
+  (S.wchecks||[]).forEach(c=> add("Weight checks", fmtD(c.date)+": "+both((c.pockets||0)+(c.trim||0))+", "+({sank:"sank",right:"just right",floaty:"floaty"}[c.stop]||""), [wkSetup(c), c.fins, (c.gear||[]).join(" "), c.note].join(" "), {tab:"weight", wk:c.id}));
   (S.learnings||[]).forEach(l=> add("Coach learnings", l.title||"", (l.text||"")+" "+(l.cue||""), {tab:"coach"}));
   (S.gear||[]).forEach(g=> add("My gear", g.name||g.type, [g.type,g.serial,g.notes,(g.log||[]).map(x=>x.text).join(" ")].join(" "), {tab:"gear", gear:g.id}));
   gearIndex().forEach(r=> add("Guides", r.gname+": "+r.title, r.blurb+" "+r.text, {tab:"gear", guide:r.g, sec:r.id}));
@@ -2423,7 +2541,7 @@ function appSearch(q){
 }
 function emListFor(r){ return Array.isArray(S.emergency[r.store])? S.emergency[r.store] : r.seed(); }
 function srHtml(){
-  const q = NI.q.trim(); if(!q) return `<p class="small muted">Type to search the whole app: diary, learnings, gear, guides, trip prep, signals, terms, skills, emergency numbers and certifications.</p>`;
+  const q = NI.q.trim(); if(!q) return `<p class="small muted">Type to search the whole app: diary, weight checks, learnings, gear, guides, trip prep, signals, terms, skills, emergency numbers and certifications.</p>`;
   NI.res = appSearch(q);
   if(!NI.res.length) return `<p class="small muted">Nothing found for "${esc(q)}".</p>`;
   let last = ""; return `<div class="small muted">${NI.res.length} result${NI.res.length===1?"":"s"}</div>` + NI.res.map((r,i)=>{ const h = r.area!==last? `<div class="small" style="margin-top:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(r.area)}</div>` : ""; last = r.area;
@@ -2476,7 +2594,7 @@ function importCode(raw){
     let dest = ["learning","progress","weight"].includes(e.to)? e.to : "learning";
     if(e.to==="gear"){ const name = String(e.gear||"").toLowerCase(); const g = (S.gear||[]).find(x=>String(x.name||"").toLowerCase()===name) || (S.gear||[]).find(x=> gearTokens(x.name).some(w=>name.includes(w))); dest = g? "gear:"+g.id : "learning"; }
     const txt = (e.to==="gear"||e.to==="weight") && e.title? e.title+": "+(e.text||"") : (e.text||"");
-    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"Claude"}; }
+    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"AI"}; }
   });
   return n;
 }
@@ -2495,30 +2613,35 @@ function viewNotes(){
           ${coachTop(n.text)}
           ${open && det? `<div class="small" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${det}</div>` : ""}
         </div>`; })()}
-      ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">Claude</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
-      ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Paste Claude's answer here">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save reply</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
+      ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">${esc(AI.name)}</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
+      ${NI.asked===n.id? `<div class="panel" id="ask-${n.id}" style="margin-top:8px;border:2px solid var(--accent)">
+        <b>Copied. Now leave Neutral:</b>
+        <ol class="small" style="margin:6px 0 8px 18px;padding:0;line-height:1.5"><li>Open ${esc(AI.where)}.</li><li>Paste (press and hold, then Paste) and send.</li><li>Copy the reply.</li><li>Come back to Neutral, paste it in the box below and tap <b>Save reply</b>.</li></ol>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn slim" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto" href="${AI.url}" target="_blank" rel="noopener">${esc(AI.open)}</a><button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="jrAskX" data-v="">Close</button></div>
+        <p class="small muted" style="margin:6px 0 0">${esc(AI.hint)}</p></div>` : ""}
+      ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Paste ${esc(AI.answer)} here">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save reply</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-        <button type="button" class="btn slim" data-act="jrAsk" data-v="${n.id}">Ask Claude</button>
-        <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit Claude's reply":"Add Claude's reply"}</button>
+        <button type="button" class="btn slim" data-act="jrAsk" data-v="${n.id}">${esc(AI.ask)}</button>
+        <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit "+esc(AI.reply):"Add "+esc(AI.reply)}</button>
         <button type="button" class="btn slim ghost" data-act="noteDel" data-v="${n.id}">${armed==="nd"+n.id?"Tap again to delete":"Delete"}</button>
       </div>
-      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via Claude":""}</div>`
+      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via AI":""}</div>`
         : `<div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><select data-nd="${n.id}" style="flex:1;min-width:0">${dests.map(d=>`<option value="${esc(d.k)}" ${d.k===sug?"selected":""}>${esc(d.label)}</option>`).join("")}</select><button type="button" class="btn slim" style="flex:none;width:auto" data-act="noteFile" data-v="${n.id}">File it</button></div>`}
     </div>`; };
   return `<div class="section spread"><h1>Dive diary</h1><button type="button" class="btn slim ghost" data-tab="coach">Done</button></div>
   <div class="section"><div class="panel stack">
     <textarea id="noteText" rows="4" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="How did the dive go? Gear, weighting, buoyancy, air, anything you noticed. Works offline; tap the mic to dictate."></textarea>
     <button type="button" class="btn" data-act="noteAdd">Add entry</button>
-    <p class="small muted">The coach answers straight away from your gear, weighting and saved learnings, offline. For a fuller answer, tap Ask Claude on an entry, paste it into a Claude chat, then paste the answer back.</p>
+    <p class="small muted">The coach answers straight away from your gear, weighting and saved learnings, offline. For a fuller answer, tap ${esc(AI.ask)} on an entry, leave Neutral and paste it into ${esc(AI.where)}, then paste the answer back.</p>
   </div></div>
   ${true? `<div class="section"><div class="seg" role="group" aria-label="Search scope" style="margin-bottom:8px">${[["diary","Diary only"],["app","Whole app"]].map(([k,l])=>`<button type="button" class="${NI.scope===k?"on":""}" data-act="srScope" data-v="${k}">${l}</button>`).join("")}</div>
     <input type="text" inputmode="search" id="diaryQ" value="${esc(NI.q)}" placeholder="${NI.scope==="app"?"Search the whole app":"Search your diary"}" style="width:100%">
-    ${NI.scope==="app"? `<div class="panel" id="srBox" style="margin-top:8px">${srHtml()}</div>` : `<div class="chips" style="margin-top:8px">${[["","All"],["weight","Weighting"],["buoy","Buoyancy"],["trim","Trim"],["air","Air"],["cramp","Cramps"],["mask","Mask"],["ears","Ears"],["cold","Cold"],["current","Current"],["comp","Computers"],["reg","Regulator"],["bcd","BCD"],["red","Warning signs"]].map(([k,l])=>`<button type="button" class="chip ${NI.topic===k?"on":""}" data-act="diaryTopic" data-v="${k}">${l}</button>`).join("")}</div>`}
+    ${NI.scope==="app"? `<div class="panel" id="srBox" style="margin-top:8px">${srHtml()}</div>` : `<div class="chips" style="margin-top:8px">${[["","All"],["weight","Weighting"],["buoy","Buoyancy"],["trim","Trim"],["air","Air"],["cramp","Cramps"],["mask","Mask"],["ears","Ears"],["cold","Cold"],["current","Current"],["comp","Computers"],["reg","Regulator"],["bcd","BCD"],["swim","Swim and fitness"],["red","Warning signs"]].map(([k,l])=>`<button type="button" class="chip ${NI.topic===k?"on":""}" data-act="diaryTopic" data-v="${k}">${l}</button>`).join("")}</div>`}
     <div class="small muted" id="diaryCount" style="margin-top:6px"></div></div>` : ""}
   ${NI.scope==="app"? "" : all.length? all.map(item).join("") : `<div class="section"><p class="small muted">No entries yet. Write about your last dive in a few lines; there's no need to log every dive.</p></div>`}
-  <div class="section"><details class="fa"><summary><b>Tidy up several entries with Claude</b><span class="d">${open.length} unfiled</span></summary><div class="body stack">
-    <p class="small">Copies all unfiled entries with instructions. Paste them into a Claude chat, then paste the import code it sends back. Each entry is filed to Coach, Weight or the right gear item.</p>
-    <div class="row"><button type="button" class="btn slim" data-act="noteClaude" ${open.length?"":"disabled"}>Copy entries for Claude</button><button type="button" class="btn slim ghost" data-act="noteImpToggle">${NI.imp?"Close import":"Paste import code"}</button></div>
+  <div class="section"><details class="fa"><summary><b>Tidy up several entries with AI</b><span class="d">${open.length} unfiled</span></summary><div class="body stack">
+    <p class="small">Copies all unfiled entries with instructions. Paste them into your AI app, then paste the import code it sends back. Each entry is filed to Coach, Weight or the right gear item.</p>
+    <div class="row"><button type="button" class="btn slim" data-act="noteClaude" ${open.length?"":"disabled"}>Copy entries for AI</button><button type="button" class="btn slim ghost" data-act="noteImpToggle">${NI.imp?"Close import":"Paste import code"}</button></div>
     ${NI.imp? `<textarea id="impText" rows="5" style="width:100%;font:inherit;font-size:13px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="NEUTRAL-IMPORT [ ... ]"></textarea><button type="button" class="btn slim" data-act="noteImport">Import</button>` : ""}
   </div></details></div>`;
 }
@@ -2964,6 +3087,8 @@ document.addEventListener("change", e=>{
   if(el.dataset && el.dataset.cue!=null && S.draft){ S.draft.cues[el.dataset.cue] = el.checked; save(); return; }
   if(el.id==="coachKey"){ coachKey = el.value; render(); }
   if(el.id==="wc_cal"){ WC.cal = el.checked; render(); return; }
+  if(el.dataset && el.dataset.wk){ if(!WK) wkInit(); const f = el.dataset.wk; if(f==="bw"){ const n = num(el.value); S.profile.weightKg = n==null? null : U.wIn(n); save(); } else if(["pockets","trim"].includes(f)){ const n = num(el.value); WK[f] = n==null? 0 : U.wIn(n); } else WK[f] = el.value; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); return; }
+  if(el.id==="lkKey"){ LK.key = el.value; const y = window.scrollY; render(); window.scrollTo(0,y); return; }
   if(el.id==="wc_bw"){ const n = num(el.value); S.profile.weightKg = n==null? null : U.wIn(n); save(); render(); return; }
   if(el.dataset && el.dataset.wc){ WC[el.dataset.wc] = el.value; render(); return; }
   if(el.dataset && el.dataset.wb){ const f = el.dataset.wb; S.wbase = S.wbase || defaultWbase(); if(f==="pockets"||f==="trim"){ const n = num(el.value); S.wbase[f] = n==null? 0 : U.wIn(n); } else S.wbase[f] = el.value; S.wbase.date = today(); save(); render(); return; }
@@ -3071,7 +3196,18 @@ document.addEventListener("click", async e=>{
     case "noteFile": { const n = (S.inbox||[]).find(x=>x.id===v); const sel = document.querySelector(`[data-nd="${v}"]`); if(n && sel){ if(fileTo(sel.value, n.text)){ n.filed = {dest:sel.value, label:destLabel(sel.value), at:today()}; save(); render(); toast("Filed to "+destLabel(sel.value)); } } break; }
     case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
+    case "wkPick": { if(!WK) wkInit(); const [f,k] = v.split("|"); WK[f] = WK[f]===k? null : k; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
+    case "wkGear": { if(!WK) wkInit(); const g = (S.gear||[]).find(x=>x.id===v); if(!g) break; const i = WK.gear.indexOf(g.name); if(i>=0) WK.gear.splice(i,1); else WK.gear.push(g.name); const y = window.scrollY; render(); window.scrollTo(0,y); break; }
+    case "wkSave": { if(!WK) wkInit(); if(!WK.stop){ toast("Tap how it was at the safety stop"); break; } if(!WK.tk) WK.tk = "low";
+      const c = {id:uid(), date:today(), ts:Date.now(), suit:WK.suit, tank:WK.tank, bcd:WK.bcd, boots:WK.boots, water:WK.water, fins:(WK.fins||"").trim(), gear:WK.gear.slice(), bw:S.profile.weightKg, pockets:WK.pockets||0, trim:WK.trim||0, stop:WK.stop, tk:WK.tk, desc:WK.desc, tr:WK.tr, note:(WK.note||"").trim()};
+      const fb = wkFeedback(c); c.good = fb.good; c.next = fb.next; S.wchecks = S.wchecks || []; S.wchecks.push(c);
+      Object.assign(WK, {pockets:c.next.pockets, trim:c.next.trim, stop:null, tk:null, desc:null, tr:null, note:"", last:c.id}); LK.key = wkKey(c);
+      save(); render(); setTimeout(()=>{ const el = document.getElementById("wkFb"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); toast("Check saved"); break; }
+    case "wkKnown": { const c = (S.wchecks||[]).find(x=>x.id===v); if(!c) break; S.wbase = {suit:c.suit, tank:c.tank, water:c.water, bcd:c.bcd, boots:c.boots||"", pockets:c.pockets||0, trim:c.trim||0, date:c.date, note:"From weight check"+(c.note? ": "+c.note : "")}; save(); render(); toast("Saved as your known weighting"); break; }
+    case "wkLoad": { const c = (S.wchecks||[]).find(x=>x.id===v); if(!c) break; wkInit(); Object.assign(WK, {suit:c.suit, tank:c.tank, bcd:c.bcd, boots:c.boots||"", water:c.water, fins:c.fins||"", gear:(c.gear||[]).slice(), pockets:(c.good? c.pockets : c.next.pockets)||0, trim:(c.good? c.trim : c.next.trim)||0, bw:S.profile.weightKg, last:null}); S.fold = S.fold || {}; S.fold["weight||Weight check"] = true; render(); window.scrollTo(0,0); toast("Setup loaded"); break; }
+    case "wkDel": if(armed==="wk"+v){ S.wchecks = (S.wchecks||[]).filter(x=>x.id!==v); if(WK && WK.last===v) WK.last = null; armed = null; save(); } else armed = "wk"+v; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
     case "srGo": { const r = NI.res[+v]; if(!r) break; const g = r.go;
+      if(g.wk){ const c = (S.wchecks||[]).find(x=>x.id===g.wk); if(c) LK.key = wkKey(c); S.fold = S.fold || {}; S.fold["weight||What worked last time"] = true; }
       if(g.tab==="notes"){ NI.scope = "diary"; NI.q = g.q||NI.q; render(); break; }
       if(g.region) S.emergency.region = g.region;
       tab = g.tab; GE = g.gear || null; if(g.guide){ MKS.guide = g.guide; MKS.sec = g.sec || null; } else if(g.tab==="gear"){ MKS.guide = null; MKS.sec = null; }
@@ -3086,11 +3222,12 @@ document.addEventListener("click", async e=>{
     case "bcReset": S.bc = {}; save(); render(); window.scrollTo(0,0); toast("Checks reset"); break;
     case "diaryTopic": NI.topic = v; render(); break;
     case "coachToggle": { NI.open[v] = !NI.open[v]; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
-    case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a Claude chat."); }catch(err){ prompt("Copy this text", t); } NI.reply = v; render(); break; }
+    case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied"); }catch(err){ prompt("Copy this text", t); } NI.reply = v; NI.asked = v; render(); setTimeout(()=>{ const el = document.getElementById("ask-"+v); if(el) el.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); break; }
+    case "jrAskX": NI.asked = null; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
     case "jrReplyToggle": NI.reply = v || null; render(); break;
     case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Reply saved"); } break; }
     case "mkGuideGo": tab = "gear"; GE = null; MKS.guide = v; MKS.sec = null; render(); window.scrollTo(0,0); break;
-    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a chat with Claude."); }catch(err){ prompt("Copy this text", t); } break; }
+    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into your AI app."); }catch(err){ prompt("Copy this text", t); } break; }
     case "noteImpToggle": NI.imp = !NI.imp; render(); break;
     case "noteImport": { const el = $("#impText"); try{ const n = importCode(el? el.value : ""); NI.imp = false; save(); render(); toast(n+" item"+(n===1?"":"s")+" filed"); }catch(err){ toast("That code didn't read. Paste the whole reply from Claude."); } break; }
     case "gearAdd": GE = "new"; render(); break;
