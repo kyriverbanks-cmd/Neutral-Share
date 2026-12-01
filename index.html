@@ -879,7 +879,7 @@ function render(){
   $("#bannerSlot").innerHTML = banner;
   const v = (!S.ack && tab!=="emergency")? ackView() : {dive:viewDive, coach:viewCoach, log:viewLog, nitrox:viewNitrox, me:viewMe, signals:viewSignals, weight:viewWeight, terms:viewTerms, notes:viewNotes, buddy:viewBuddy, today:viewToday, skills:viewSkills, emergency:viewEmergency, gear:viewGear}[tab]();
   if(!S.ack && tab!=="emergency"){ $("#view").innerHTML = v; return; }
-  $("#view").innerHTML = (["signals","nitrox","terms","skills"].includes(tab) && SG.mode!=="quiz"? refNav() : "") + v;
+  $("#view").innerHTML = updBar() + (["signals","nitrox","terms","skills"].includes(tab) && SG.mode!=="quiz"? refNav() : "") + v;
   autoFold();
   if(tab==="notes") diaryFilter();
   if(tab==="nitrox") calcNitrox();
@@ -1481,20 +1481,22 @@ function wkInit(){
   const l = (S.wchecks||[]).slice(-1)[0], b = S.wbase || {};
   const src = l || {suit:b.suit||"shorty3", tank:b.tank||"al80", bcd:b.bcd||"back", boots:b.boots||"", water:b.water||"salt", fins:"", pockets:b.pockets||0, trim:b.trim||0, gear:[]};
   WK = {suit:src.suit, tank:src.tank, bcd:src.bcd, boots:src.boots||"", water:src.water, fins:src.fins||"", gear:(src.gear||[]).slice(),
-        pockets: l? l.next.pockets : (src.pockets||0), trim: l? l.next.trim : (src.trim||0), bw:S.profile.weightKg, stop:null, tk:null, desc:null, tr:null, note:"", last:null};
+        pockets: src.pockets||0, trim: src.trim||0, bw:S.profile.weightKg, stop:null, tk:null, desc:null, tr:null, note:"", last:null};
 }
-function tankSwing(t){ const L = (TANKS[t]||{}).L || 11.1; return Math.max(0.5, half(L*60*0.0013)); }
+function wkStep(){ return imp()? 2/2.20462 : 1; }
+function wkR(kg){ return Math.round(kg*1000)/1000; }
+function tankSwing(t){ const L = (TANKS[t]||{}).L || 11.1, x = L*60*0.0013; return imp()? Math.max(1, Math.round(x*2.20462))/2.20462 : Math.max(0.5, half(x)); }
 function bwAdj(from, to, suit){ const pct = (SUIT_PCT[suit]||[.06,0])[0]; return half((to-from)*pct); }
 function wkFeedback(c){
-  const out = [], sw = tankSwing(c.tank), full = c.tk==="half"; let d = 0, good = false, warn = false;
+  const st = wkStep(), out = [], sw = tankSwing(c.tank), full = c.tk==="half"; let d = 0, good = false, warn = false;
   if(c.stop==="right"){
     if(full){ d = sw; out.push(`Just right with a fuller tank means about ${U.wtxt(sw)} light by the time it's near reserve. Add ${U.wtxt(sw)} (or carry it as a spare) and recheck near reserve.`); }
     else { good = true; out.push("Just right at the stop with a near-empty tank: this is your number for this setup. Save it as your known weighting below."); }
   } else if(c.stop==="sank"){
-    if(full){ out.push(`Sinking with a fuller tank is partly the air you still had (about ${U.wtxt(sw)}). Keep the same lead and recheck near reserve. If you still sink then, remove ${U.wtxt(1)}.`); }
-    else { d = -1; out.push(`You sank with a near-empty tank, so you're carrying extra lead. Remove ${U.wtxt(1)} and recheck.`); }
+    if(full){ out.push(`Sinking with a fuller tank is partly the air you still had (about ${U.wtxt(sw)}). Keep the same lead and recheck near reserve. If you still sink then, remove ${U.wtxt(st)}.`); }
+    else { d = -st; out.push(`You sank with a near-empty tank, so you're carrying extra lead. Remove ${U.wtxt(st)} and recheck.`); }
   } else if(c.stop==="floaty"){
-    warn = true; d = full? half(1+sw) : 1;
+    warn = true; d = full? st+sw : st;
     out.push(`Floaty at the stop is the one to fix first: you can't hold a safety stop when you're light. Add ${U.wtxt(d)}${full?`, including about ${U.wtxt(sw)} for the air you'll breathe down`:""}.`);
   }
   if(c.desc==="hard"){
@@ -1502,10 +1504,10 @@ function wkFeedback(c){
     else out.push("Hard descent but not light at the stop: don't add lead for it. Exhale fully, dump all BCD air (right shoulder high), go down feet first, and use the line. Most hard descents are air left in the BCD or suit, or a held breath.");
   }
   const after = {pockets:c.pockets||0, trim:c.trim||0};
-  if(d > 0) after.pockets = r1(after.pockets + d);
-  if(d < 0){ let left = -d; const tp = Math.min(after.pockets, left); after.pockets = r1(after.pockets - tp); left = r1(left - tp); if(left > 0) after.trim = r1(Math.max(0, after.trim - left)); }
-  if(c.tr==="feet"){ if(after.pockets >= 1){ after.pockets = r1(after.pockets-1); after.trim = r1(after.trim+1); out.push(`Feet sinking: move ${U.wtxt(1)} from the weight pockets up to the trim pockets, or raise the tank about 5 cm in the cam band.`); } else out.push("Feet sinking: raise the tank about 5 cm in the cam band. Buoyant fins also lift the feet."); }
-  if(c.tr==="head"){ if(after.trim >= 1){ after.trim = r1(after.trim-1); after.pockets = r1(after.pockets+1); out.push(`Head down: move ${U.wtxt(1)} from the trim pockets down to the weight pockets, or lower the tank about 5 cm.`); } else out.push("Head down: lower the tank about 5 cm in the cam band."); }
+  if(d > 0) after.pockets = wkR(after.pockets + d);
+  if(d < 0){ let left = -d; const tp = Math.min(after.pockets, left); after.pockets = wkR(after.pockets - tp); left = wkR(left - tp); if(left > 0) after.trim = wkR(Math.max(0, after.trim - left)); }
+  if(c.tr==="feet"){ if(after.pockets >= st){ after.pockets = wkR(after.pockets-st); after.trim = wkR(after.trim+st); out.push(`Feet sinking: move ${U.wtxt(st)} from the weight pockets up to the trim pockets, or raise the tank about 5 cm in the cam band.`); } else out.push("Feet sinking: raise the tank about 5 cm in the cam band. Buoyant fins also lift the feet."); }
+  if(c.tr==="head"){ if(after.trim >= st){ after.trim = wkR(after.trim-st); after.pockets = wkR(after.pockets+st); out.push(`Head down: move ${U.wtxt(st)} from the trim pockets down to the weight pockets, or lower the tank about 5 cm.`); } else out.push("Head down: lower the tank about 5 cm in the cam band."); }
   const fn = finsNorm(c.fins); if(fn && /seawing|nova/.test(fn) && c.tr==="head") out.push("Seawing fins are positively buoyant, which lifts the feet and adds to a head-down tilt.");
   if(!out.length) out.push("Pick how it went at the safety stop to get feedback.");
   return {lines:out, d, good, warn, next:after};
@@ -1534,7 +1536,7 @@ function wkView(){
   return `<div class="section"><h3>Weight check</h3>
     ${last? wkCard(last) : ""}
     <div class="panel stack"${last?' style="margin-top:10px"':""}>
-      <p class="small muted">Right after a dive. Judge it at the safety stop on a normal breath with an empty BCD. Fields are filled from your last check, so usually only the lead changes.</p>
+      <p class="small muted">Right after a dive. Judge it at the safety stop on a normal breath with an empty BCD. Fields are filled with what you wore on your last check. The coach's suggestion for the next dive is in the feedback card, not in these boxes.</p>
       <div class="small" style="font-weight:700">1. Confirm your setup</div>
       <label class="f">Exposure suit${wkSel("suit",SUITS,WK.suit)}</label>
       <div class="grid2"><label class="f">Tank${wkSel("tank",TANKS,WK.tank)}</label><label class="f">BCD${wkSel("bcd",BCDS,WK.bcd)}</label></div>
@@ -1544,7 +1546,7 @@ function wkView(){
       ${gearChips.length? `<div class="small muted">Gear used (from My gear)</div><div class="chips">${gearChips.map(g=>`<button type="button" class="chip ${WK.gear.includes(g.name)?"on":""}" data-act="wkGear" data-v="${esc(g.id)}">${esc(g.name)}</button>`).join("")}</div>` : ""}
       <div class="small" style="font-weight:700;margin-top:6px">2. Lead you wore</div>
       <div class="grid2"><label class="f">Weight pockets (${U.wu()})<input type="number" inputmode="decimal" step="0.5" data-wk="pockets" value="${U.w(WK.pockets||0)}"></label><label class="f">Trim pockets (${U.wu()})<input type="number" inputmode="decimal" step="0.5" data-wk="trim" value="${U.w(WK.trim||0)}"></label></div>
-      <div class="small muted">Total ${both((WK.pockets||0)+(WK.trim||0))}</div>
+      <div class="small muted">Total ${both((WK.pockets||0)+(WK.trim||0))} (weight pockets ${U.w(WK.pockets||0)} + trim pockets ${U.w(WK.trim||0)} ${U.wu()}). Set trim to 0 if you used none.</div>
       <div class="small" style="font-weight:700;margin-top:6px">3. How it went</div>
       ${WK_Q.map(q).join("")}
       <label class="f" style="margin-top:8px">Note (optional)<input type="text" data-wk="note" value="${esc(WK.note||"")}" placeholder="e.g. new suit, rental BCD, site"></label>
@@ -2442,6 +2444,22 @@ function claudeOne(n){
 }
 // ---------- Notes inbox ----------
 // ---------- Companion: Today, Reference, folding, backup ----------
+
+/* ---------- update check: compares this build with the live sw.js ---------- */
+const APP_CACHE = "neutral-share-v14-2026-12-01";
+const vNum = c => { const m = /-v(\d+)-/.exec(c||""); return m? +m[1] : 0; };
+let UPD = {live:null, at:0, busy:false};
+async function checkUpdate(force){
+  if(UPD.busy || !navigator.onLine || location.protocol==="file:") return;
+  if(!force && Date.now()-UPD.at < 36e5) return;
+  UPD.busy = true;
+  try{ const t = await fetch("sw.js?nc="+Date.now(), {cache:"no-store"}).then(r=> r.ok? r.text() : ""); const m = /CACHE\s*=\s*"([^"]+)"/.exec(t); if(m){ UPD.live = m[1]; UPD.at = Date.now(); const y = window.scrollY; render(); window.scrollTo(0,y); } }catch(e){}
+  UPD.busy = false;
+}
+function updNewer(){ return UPD.live && vNum(UPD.live) > vNum(APP_CACHE); }
+function updBar(){ return updNewer()? `<div class="section"><div class="panel spread" style="border:2px solid var(--accent);gap:8px"><span class="small"><b>Update available (Version ${vNum(UPD.live)}).</b> Your data stays as it is.</span><button type="button" class="btn slim" style="flex:none;width:auto" data-act="doUpdate">Update</button></div></div>` : ""; }
+function verLine(){ const v = "Version "+vNum(APP_CACHE); return updNewer()? `${v}. <b>Version ${vNum(UPD.live)} is available.</b>` : UPD.live? `${v}, up to date (checked ${hm(UPD.at)}).` : `${v}. Update check runs when you open the app with a signal.`; }
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") checkUpdate(false); });
 function refNav(){ return `<div class="section"><div class="seg" role="group" aria-label="Reference">${[["signals","Signals"],["nitrox","Nitrox"],["terms","Terms"],["skills","Skills"]].map(([k,l])=>`<button type="button" class="${tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div></div>`; }
 const NOFOLD = ["emergency","notes","buddy","today"];
 function autoFold(){
@@ -2969,7 +2987,7 @@ function viewMe(){
     ${ai.sample? `<p><span class="pill good">Claude</span> Available here. Used only when you tap it.</p>` : ""}
   </div></div>
   <div class="section"><h3>Dive log</h3><div class="panel stack small"><p class="muted">Optional: your dive computer is the main log. Dives you log here feed the air-use chart and the no-fly timer.</p><div class="row"><button type="button" class="btn slim ghost" data-tab="log">Open dive log</button><button type="button" class="btn slim ghost" data-tab="dive">Log a dive</button></div></div></div>
-  <div class="section"><h3>About and disclaimer</h3><div class="panel stack small">${DISCLAIMER}<p class="muted">${esc(COPYRIGHT)}</p><p class="muted">Version 13 (Dec 1, 2026)</p></div></div>`;
+  <div class="section"><h3>About and disclaimer</h3><div class="panel stack small">${DISCLAIMER}<p class="muted">${esc(COPYRIGHT)}</p><p class="muted">${verLine()}</p></div></div>`;
 }
 
 let CE = false;
@@ -3185,12 +3203,13 @@ document.addEventListener("click", async e=>{
     case "noteFile": { const n = (S.inbox||[]).find(x=>x.id===v); const sel = document.querySelector(`[data-nd="${v}"]`); if(n && sel){ if(fileTo(sel.value, n.text)){ n.filed = {dest:sel.value, label:destLabel(sel.value), at:today()}; save(); render(); toast("Filed to "+destLabel(sel.value)); } } break; }
     case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
+    case "doUpdate": { toast("Updating..."); try{ const r = await navigator.serviceWorker.getRegistration(); if(r) await r.update(); }catch(e){} location.reload(); break; }
     case "wkPick": { if(!WK) wkInit(); const [f,k] = v.split("|"); WK[f] = WK[f]===k? null : k; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "wkGear": { if(!WK) wkInit(); const g = (S.gear||[]).find(x=>x.id===v); if(!g) break; const i = WK.gear.indexOf(g.name); if(i>=0){ WK.gear.splice(i,1); if(g.type==="Fins" && WK.fins===g.name) WK.fins = ""; } else { WK.gear.push(g.name); if(g.type==="Fins") WK.fins = g.name; } const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "wkSave": { if(!WK) wkInit(); if(!WK.stop){ toast("Tap how it was at the safety stop"); break; } if(!WK.tk) WK.tk = "low";
       const c = {id:uid(), date:today(), ts:Date.now(), suit:WK.suit, tank:WK.tank, bcd:WK.bcd, boots:WK.boots, water:WK.water, fins:(WK.fins||"").trim(), gear:WK.gear.slice(), bw:S.profile.weightKg, pockets:WK.pockets||0, trim:WK.trim||0, stop:WK.stop, tk:WK.tk, desc:WK.desc, tr:WK.tr, note:(WK.note||"").trim()};
       const fb = wkFeedback(c); c.good = fb.good; c.next = fb.next; S.wchecks = S.wchecks || []; S.wchecks.push(c);
-      Object.assign(WK, {pockets:c.next.pockets, trim:c.next.trim, stop:null, tk:null, desc:null, tr:null, note:"", last:c.id}); LK.key = wkKey(c);
+      Object.assign(WK, {pockets:c.pockets, trim:c.trim, stop:null, tk:null, desc:null, tr:null, note:"", last:c.id}); LK.key = wkKey(c);
       save(); render(); setTimeout(()=>{ const el = document.getElementById("wkFb"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); toast("Check saved"); break; }
     case "wkKnown": { const c = (S.wchecks||[]).find(x=>x.id===v); if(!c) break; S.wbase = {suit:c.suit, tank:c.tank, water:c.water, bcd:c.bcd, boots:c.boots||"", pockets:c.pockets||0, trim:c.trim||0, date:c.date, note:"From weight check"+(c.note? ": "+c.note : "")}; save(); render(); toast("Saved as your known weighting"); break; }
     case "wkLoad": { const c = (S.wchecks||[]).find(x=>x.id===v); if(!c) break; wkInit(); Object.assign(WK, {suit:c.suit, tank:c.tank, bcd:c.bcd, boots:c.boots||"", water:c.water, fins:c.fins||"", gear:(c.gear||[]).slice(), pockets:(c.good? c.pockets : c.next.pockets)||0, trim:(c.good? c.trim : c.next.trim)||0, bw:S.profile.weightKg, last:null}); S.fold = S.fold || {}; S.fold["weight||Weight check"] = true; render(); window.scrollTo(0,0); toast("Setup loaded"); break; }
@@ -3329,6 +3348,7 @@ S = load();
 if(S) migrate(S);
 if(!S){ S = blank(); seedExamples(); save(); }
 render();
+setTimeout(()=>checkUpdate(true), 1500);
 })();
 </script>
 
