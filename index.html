@@ -574,9 +574,10 @@ const DEFAULT_CUES = ["Breathe from the diaphragm","Tuck your butt, knees bent",
 /* ---------- state ---------- */
 let memOnly = false;
 function defaultWbase(){ return {suit:"full3", tank:"al80", water:"salt", bcd:"jacket", boots:"", pockets:0, trim:0, date:"", note:""}; }
-function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[], wchecks:[]}; }
+function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[], wchecks:[], pack:{mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""}}; }
 function migrate(o){
   if(!Array.isArray(o.wchecks)) o.wchecks = [];
+  if(!o.pack) o.pack = {mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""};
   if(o.wbase===undefined) o.wbase = defaultWbase();
   if(!Array.isArray(o.sigFav)) o.sigFav = DEFAULT_SIGFAV.slice();
   if(typeof o.sigLink!=="string") o.sigLink = "";
@@ -2230,7 +2231,7 @@ const GUIDES = [
   {id:"mk25", name:"Scubapro MK25 EVO", blurb:"First stage: ports, cold water, service", secs:MK25, url:MK25_URL, urlText:"Open Scubapro's product page"},
   {id:"peregrine", name:"Shearwater Peregrine", blurb:"Dive computer: setup, menus, use as a backup", secs:PER, url:PER_URL, urlText:"Open Shearwater's Peregrine manual (PDF)"}
 ];
-let MKS = {guide:null, sec:null};
+let MKS = {guide:null, sec:null, sub:"mine"};
 let GLE = false, GED = null;
 function userGuides(){ return (S.myGuides||[]).map(u=>({id:"u_"+u.id, uid:u.id, user:true, name:u.name||"My guide", blurb:u.blurb||"", url:u.url||"", urlText:"Open the maker's manual",
   secs:(u.topics||[]).map(t=>[t.id, t.title||"Topic", String(t.text||"").split("\n")[0].slice(0,90), String(t.text||"").split(/\n{2,}/).map(q=>"<p>"+esc(q).replace(/\n/g,"<br>")+"</p>").join("")])})); }
@@ -2285,6 +2286,58 @@ function gearSearchBox(){
     <div id="gearResults" ${GEARQ?"":"hidden"}>${GEARQ? gearResultsHtml(GEARQ):""}</div></div>`;
 }
 let GEARQ = "";
+
+/* ---------- Checklist: local dive or trip ---------- */
+const PACK_LOCAL = [
+  ["Before you leave", ["Dive computer charged","Check weather, sea state and boat time","Tell someone your dive plan and return time"]],
+  ["Dive bag", ["Mask and defog","Weights, or confirm the boat supplies them","SMB and reel or spool","Certification card or eCard","Save-a-dive kit: O-rings, mouthpiece, cable ties"]],
+  ["Personal", ["Towel and dry clothes","Reef-safe sunscreen, hat, sunglasses","Water and snacks","Seasickness tablets if you need them","Cash for boat fees and tips","Waterproof dressings for any cuts"]]
+];
+const PACK_CORE = ["BCD","Regulator","Dive computer","Exposure suit","Fins and boots"];
+const PACK_TRIP = [
+  ["Documents and money", ["Passport, 6+ months valid","Visa or entry forms","Flights and hotel bookings","Travel insurance","Dive insurance card and policy number","Certification and nitrox cards","Logbook or dive computer history","Medical statement if the operator asks","Local cash and a card"]],
+  ["Electronics and charging", ["Dive computer chargers and cables","Phone and charger","Power bank (carry-on only)","Camera and housing","Housing O-rings and grease","Camera batteries and charger","Memory cards","Dive light and backup light","Light batteries or charger","Travel plug adapter","Multi-port USB charger"]],
+  ["Spares and tools", ["Spare mask strap and fin straps","Spare batteries for your computer or tank pod","Multitool (checked bag)","Silicone grease"]],
+  ["Health", ["Personal medicines in carry-on","Ear drops if you use them","Seasickness tablets","First aid and skin kit"]],
+  ["Carry-on", ["Regulator and dive computer in carry-on","Lithium batteries and power banks in carry-on only"]]
+];
+function packGroups(mode){
+  const gear = (S.gear||[]).filter(g=>g.name).map(g=>({k:"g:"+g.id, t:g.name+(g.type?` (${g.type})`:"")}));
+  const own = gear.length? [["Your dive gear (from My gear)", gear]] : [["Core gear", PACK_CORE.map((t,i)=>({k:"core|"+i, t}))]];
+  const b = arr => arr.map(([g,items])=>[g, items.map((t,i)=>({k:g+"|"+i, t}))]);
+  const tr = b(TRIP), at = n => tr.findIndex(x=>x[0]===n);
+  let groups;
+  if(mode==="trip"){ const cut = at("On arrival") >= 0? at("On arrival") : tr.length; groups = [...tr.slice(0,cut), ...own, ...b(PACK_LOCAL), ...b(PACK_TRIP), ...tr.slice(cut)]; }
+  else groups = [...own, ...b(PACK_LOCAL)];
+  const hid = (S.pack.hidden||{})[mode] || [];
+  groups = groups.map(([g,items])=>[g, items.filter(x=>!hid.includes(x.k))]);
+  [...(mode==="trip"? (S.pack.added.local||[]) : []), ...(S.pack.added[mode]||[])].forEach(a=>{ let gi = groups.findIndex(x=>x[0]===a.grp); if(gi<0){ groups.push([a.grp,[]]); gi = groups.length-1; } groups[gi][1].push({k:"u:"+a.id, t:a.t, user:true}); });
+  return groups.filter(([,items])=>items.length);
+}
+function packTicks(mode){ return mode==="trip"? S.trip.items : S.pack.ticks; }
+function packCount(mode){ const t = packTicks(mode); let d = 0, n = 0; packGroups(mode).forEach(([,items])=>items.forEach(x=>{ n++; if(t[x.k]) d++; })); return [d,n]; }
+let PKE = false, PKO = {};
+function viewChecklist(){
+  const mode = S.pack.mode==="trip"? "trip" : "local", t = packTicks(mode), [d,n] = packCount(mode), groups = packGroups(mode);
+  const hidN = ((S.pack.hidden||{})[mode]||[]).length;
+  return `<div class="section"><div class="seg" role="group" aria-label="Checklist type">${[["local","Local dive"],["trip","Trip"]].map(([k,l])=>`<button type="button" class="${mode===k?"on":""}" data-act="packMode" data-v="${k}">${l}</button>`).join("")}</div></div>
+  <div class="section"><div class="panel stack">
+    ${mode==="trip"? `<label class="f">Trip<input type="text" id="tripName" value="${esc(S.trip.name)}" placeholder="e.g. Similan liveaboard, March"></label>` : `<p class="small muted">Your routine for a day of local diving. Tick as you pack; clear it for the next dive day.</p>`}
+    <div class="spread"><span class="mono" id="packCount">${d} of ${n} packed</span><button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="packReset">${armed==="pack"?"Tap again to clear":(mode==="trip"?"Start a new trip":"New dive day")}</button></div>
+  </div></div>
+  ${groups.map(([g,items])=>{ const gd = items.filter(x=>t[x.k]).length;
+    const ok = mode+"|"+g, op = PKO[ok]!==undefined? PKO[ok] : (mode==="local" || PKE);
+    return `<div class="section"><div class="panel"><button type="button" data-act="packGrpT" data-v="${esc(ok)}" style="all:unset;display:flex;justify-content:space-between;width:100%;box-sizing:border-box;cursor:pointer;${op?"margin-bottom:4px":""}"><b>${op?"▾":"▸"} ${esc(g)}</b><span class="small ${gd===items.length?"":"muted"}">${gd===items.length?"✓ ":""}${gd}/${items.length}</span></button>${!op? "" : items.map(x=> PKE
+      ? `<div class="cue" style="border-top:1px solid var(--line)"><span style="flex:1">${esc(x.t)}</span><button type="button" class="btn slim ghost" style="flex:none;width:auto;padding:4px 10px" data-act="packDel" data-v="${esc(x.k)}">✕</button></div>`
+      : `<label class="cue"><input type="checkbox" data-pk="${esc(x.k)}" ${t[x.k]?"checked":""}><span>${esc(x.t)}</span></label>`).join("")}</div></div>`; }).join("")}
+  <div class="section"><div class="panel stack">
+    <b>Add an item</b>
+    <div class="row" style="flex-wrap:nowrap;gap:6px"><input type="text" id="packNew" placeholder="${mode==="trip"?"e.g. GoPro mount":"e.g. hood"}" style="flex:1;min-width:0"><select id="packGrp" style="flex:none;max-width:42%">${[...new Set([...groups.map(x=>x[0]), "Other"])].map(g=>`<option ${g===(S.pack.lastGrp||"")?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
+    <div class="row"><button type="button" class="btn slim" data-act="packAdd">Add to ${mode==="trip"?"trip":"local dive"} list</button><button type="button" class="btn slim ghost" data-act="packEdit">${PKE?"Done":"Edit list"}</button></div>
+    ${hidN? `<button type="button" class="btn slim ghost" data-act="packRestore">Restore ${hidN} removed item${hidN===1?"":"s"}</button>` : ""}
+    <p class="small muted">Items from My gear show up here on their own. ${mode==="trip"? "The SOS page has emergency numbers for Thailand, the Philippines, the USA and Ecuador; add any other country's before your first dive." : ""}</p>
+  </div></div>`;
+}
 function viewTrip(){
   const done = TRIP.reduce((a,[grp,items])=> a + items.filter((_,i)=>S.trip.items[grp+"|"+i]).length, 0);
   const total = TRIP.reduce((a,[,items])=>a+items.length,0);
@@ -2446,7 +2499,7 @@ function claudeOne(n){
 // ---------- Companion: Today, Reference, folding, backup ----------
 
 /* ---------- update check: compares this build with the live sw.js ---------- */
-const APP_CACHE = "neutral-share-v14-2026-12-01";
+const APP_CACHE = "neutral-share-v16-2026-12-01";
 const vNum = c => { const m = /-v(\d+)-/.exec(c||""); return m? +m[1] : 0; };
 let UPD = {live:null, at:0, busy:false};
 async function checkUpdate(force){
@@ -2547,7 +2600,7 @@ function appSearch(q){
   (S.learnings||[]).forEach(l=> add("Coach learnings", l.title||"", (l.text||"")+" "+(l.cue||""), {tab:"coach"}));
   (S.gear||[]).forEach(g=> add("My gear", g.name||g.type, [g.type,g.serial,g.notes,(g.log||[]).map(x=>x.text).join(" ")].join(" "), {tab:"gear", gear:g.id}));
   gearIndex().forEach(r=> add("Guides", r.gname+": "+r.title, r.blurb+" "+r.text, {tab:"gear", guide:r.g, sec:r.id}));
-  TRIP.forEach(([grp, items])=> items.forEach(it=> add("Trip prep", grp, it, {tab:"gear", guide:"trip"})));
+  ["local","trip"].forEach(m=> packGroups(m).forEach(([grp, items])=> items.forEach(x=> add(m==="trip"? "Trip checklist" : "Local dive checklist", grp, x.t, {tab:"gear", sub:"check", mode:m}))));
   CHECKS.forEach(g=> g.items.forEach(it=> add("Predive and buddy checks", it[2], g.h+" "+it[3], {tab:"buddy"})));
   SIGNALS.forEach(x=> add("Signals", x[2], x[3]+" "+(x[4]||""), {tab:"signals"}));
   TERMS.forEach(x=> add("Convert: terms", x[0]+" "+x[1], x[2], {tab:"terms"}));
@@ -2618,19 +2671,28 @@ function importCode(raw){
 function viewNotes(){
   const all = (S.inbox||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0) || String(b.t).localeCompare(String(a.t))), open = all.filter(n=>!n.filed);
   const dests = noteDests(); const newest = all.length? all[0].id : null;
+  NI.exp = NI.exp || {}; const NUM = {}; all.slice().reverse().forEach((x,i)=> NUM[x.id] = i+1);
+  const dShort = (t,k)=>{ t = String(t||"").replace(/\s+/g," ").trim(); return t.length>k? t.slice(0,k-1).trim()+"…" : t; };
   const item = n => { const sug = n.dest || noteSuggest(n.text);
     const ks = coachFor(n.text).hits.map(h=>h.k).join(" ");
     const srch = (n.text+" "+(n.claude||"")+" "+fmtD(n.t)+" "+(n.filed?n.filed.label:"")).toLowerCase();
-    return `<div class="section" style="margin-bottom:18px" data-entry="1" data-k="${esc(ks)}" data-s="${esc(srch)}">
-      <div class="small muted" style="text-align:right">${esc(fmtD(n.t))}${n.ts?" · "+hm(n.ts):""}</div>
-      <div style="margin-left:15%;background:color-mix(in srgb,var(--accent) 14%,var(--panel,#fff));border-radius:14px 14px 4px 14px;padding:10px 12px">${esc(n.text).replace(/\n/g,"<br>")}</div>
+    if(NI.exp[n.id]===undefined) NI.exp[n.id] = (n.id===newest || n.id===NI.just);
+    const ex = NI.exp[n.id], no = NUM[n.id], hs = coachFor(n.text).hits, nx = hs.find(h=>h.next), red = hs.some(h=>h.red);
+    return `<div class="section" style="margin-bottom:12px" data-entry="1" data-k="${esc(ks)}" data-s="${esc(srch)}"><div class="panel" style="padding:0;overflow:hidden;${red?"border-left:5px solid var(--bad);":""}">
+      <button type="button" data-act="entryToggle" data-v="${n.id}" aria-expanded="${ex}" style="all:unset;display:block;width:100%;box-sizing:border-box;padding:12px;cursor:pointer">
+        <div class="spread"><b style="font-size:15px">${ex?"▾":"▸"} Entry #${no}</b><span class="small muted">${esc(fmtD(n.t))}${n.ts?" · "+hm(n.ts):""}</span></div>
+        ${ex? "" : `<div class="small" style="margin-top:4px">${esc(dShort(n.text,90))}</div><div class="small muted" style="margin-top:3px">${red?'<b style="color:var(--bad)">Warning signs</b> · ':""}${nx? "Coach: "+esc(dShort(nx.next,70)) : "Coach: no topic spotted"}${n.claude?" · has a note":""}</div>`}
+      </button>
+      ${ex? `<div style="padding:0 12px 12px">
+      <div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em">You wrote</div>
+      <div style="background:color-mix(in srgb,var(--accent) 12%,var(--panel,#fff));border-radius:10px;padding:10px 12px;margin-top:4px">${esc(n.text).replace(/\n/g,"<br>")}</div>
       ${(()=>{ const open = !!NI.open[n.id]; const det = coachHtml(n.text, true);
-        return `<div class="panel" id="coach-${n.id}" style="margin-right:4%;margin-top:8px;border-radius:14px 14px 14px 4px;border-left:5px solid var(--accent);${n.id===NI.just?"box-shadow:0 0 0 2px var(--accent);":""}">
-          <div class="spread" style="margin-bottom:6px"><b style="font-size:15px">⚑ Coach</b>${det? `<button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="coachToggle" data-v="${n.id}">${open?"Hide tips":"Show tips"}</button>`:""}</div>
+        return `<div class="panel" id="coach-${n.id}" style="margin:10px 0 0 14px;border-radius:10px;border-left:5px solid var(--accent);${n.id===NI.just?"box-shadow:0 0 0 2px var(--accent);":""}">
+          <div class="spread" style="margin-bottom:6px"><b style="font-size:15px">⚑ Coach on entry #${no}</b>${det? `<button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="coachToggle" data-v="${n.id}">${open?"Hide tips":"Show tips"}</button>`:""}</div>
           ${coachTop(n.text)}
           ${open && det? `<div class="small" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${det}</div>` : ""}
         </div>`; })()}
-      ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">Note</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
+      ${n.claude? `<div class="panel small" style="margin:10px 0 0 14px;border-radius:10px;border-left:5px solid var(--deep)"><div class="muted" style="margin-bottom:4px;font-weight:700">Your note on entry #${no}</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
       ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="A follow-up, an instructor's comment, or an answer you pasted from an AI app">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save note</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
         <button type="button" class="btn slim ghost" data-act="jrAsk" data-v="${n.id}">Copy</button>
@@ -2639,7 +2701,7 @@ function viewNotes(){
       </div>
       ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via AI":""}</div>`
         : `<div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><select data-nd="${n.id}" style="flex:1;min-width:0">${dests.map(d=>`<option value="${esc(d.k)}" ${d.k===sug?"selected":""}>${esc(d.label)}</option>`).join("")}</select><button type="button" class="btn slim" style="flex:none;width:auto" data-act="noteFile" data-v="${n.id}">File it</button></div>`}
-    </div>`; };
+    </div>` : ""}</div></div>`; };
   return `<div class="section spread"><h1>Dive diary</h1><button type="button" class="btn slim ghost" data-tab="coach">Done</button></div>
   <div class="section"><div class="panel stack">
     <textarea id="noteText" rows="4" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="How did the dive go? Gear, weighting, buoyancy, air, anything you noticed. Works offline; tap the mic to dictate."></textarea>
@@ -2649,19 +2711,21 @@ function viewNotes(){
   ${true? `<div class="section"><div class="seg" role="group" aria-label="Search scope" style="margin-bottom:8px">${[["diary","Diary only"],["app","Whole app"]].map(([k,l])=>`<button type="button" class="${NI.scope===k?"on":""}" data-act="srScope" data-v="${k}">${l}</button>`).join("")}</div>
     <input type="text" inputmode="search" id="diaryQ" value="${esc(NI.q)}" placeholder="${NI.scope==="app"?"Search the whole app":"Search your diary"}" style="width:100%">
     ${NI.scope==="app"? `<div class="panel" id="srBox" style="margin-top:8px">${srHtml()}</div>` : `<div class="chips" style="margin-top:8px">${[["","All"],["weight","Weighting"],["buoy","Buoyancy"],["trim","Trim"],["air","Air"],["cramp","Cramps"],["mask","Mask"],["ears","Ears"],["cold","Cold"],["current","Current"],["comp","Computers"],["reg","Regulator"],["bcd","BCD"],["swim","Swim and fitness"],["red","Warning signs"]].map(([k,l])=>`<button type="button" class="chip ${NI.topic===k?"on":""}" data-act="diaryTopic" data-v="${k}">${l}</button>`).join("")}</div>`}
-    <div class="small muted" id="diaryCount" style="margin-top:6px"></div></div>` : ""}
+    <div class="spread" style="margin-top:6px"><span class="small muted" id="diaryCount"></span>${NI.scope!=="app" && all.length>1? `<span><button type="button" class="btn slim ghost" style="width:auto;padding:4px 10px" data-act="entryAll" data-v="1">Expand all</button> <button type="button" class="btn slim ghost" style="width:auto;padding:4px 10px" data-act="entryAll" data-v="0">Collapse all</button></span>` : ""}</div></div>` : ""}
   ${NI.scope==="app"? "" : all.length? all.map(item).join("") : `<div class="section"><p class="small muted">No entries yet. Write about your last dive in a few lines; there's no need to log every dive.</p></div>`}`;
 }
+function gearNav(){ return `<div class="section"><h1>Gear</h1><div class="seg" role="group" aria-label="Gear">${[["mine","My gear"],["check","Checklist"],["guides","Guides"]].map(([k,l])=>`<button type="button" class="${MKS.sub===k?"on":""}" data-act="gearSub" data-v="${k}">${l}</button>`).join("")}</div></div>`; }
 function viewGear(){
-  if(MKS.guide==="trip") return viewTrip();
+  if(MKS.guide==="trip"){ MKS.guide = null; MKS.sec = null; MKS.sub = "check"; S.pack.mode = "trip"; }
+  if(!MKS.guide && !GED && MKS.sub==="check") return gearNav() + viewChecklist();
+  if(!MKS.guide && !GED && MKS.sub!=="guides") return gearNav() + myGearHtml();
   if(GED) return guideEditor();
   const g = allGuides().find(x=>x.id===MKS.guide);
   if(!g){
-    return `<div class="section"><h1>Gear</h1></div>
-    ${myGearHtml()}
-    <div class="section"><h3>Guides</h3><p class="small muted">Quick references that work with no signal. The makers' own manuals are linked inside each guide and need a connection.</p></div>
+    return `${gearNav()}
+    <div class="section"><p class="small muted">Quick references that work with no signal. The makers' own manuals are linked inside each guide and need a connection.</p></div>
     ${gearSearchBox()}
-    <div class="section" id="gearList"><div class="panel toc"><button type="button" data-act="mkGuide" data-v="trip"><span class="n">\u2713</span><b>Trip prep checklist</b><span class="d">Before you go, on arrival, each dive day</span></button>${allGuides().map((x,i)=> GLE
+    <div class="section" id="gearList"><div class="panel toc">${allGuides().map((x,i)=> GLE
       ? `<div class="cue" style="border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.blurb)}</span></span><button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="${x.user?"guideEdit":"guideHide"}" data-v="${x.user?x.uid:x.id}">${x.user? "Edit" : (armed==="gh"+x.id? "Tap again" : "Remove")}</button></div>`
       : `<button type="button" data-act="mkGuide" data-v="${x.id}"><span class="n">${x.user? "✎" : String(i+1).padStart(2,"0")}</span><b>${esc(x.name)}</b><span class="d">${esc(x.blurb)}${x.blurb?" · ":""}${x.secs.length} topic${x.secs.length===1?"":"s"}</span></button>`).join("")}</div></div>
     <div class="section"><div class="row"><button type="button" class="btn slim" data-act="guideNew">Add a guide</button><button type="button" class="btn slim ghost" data-act="guideListEdit">${GLE? "Done" : "Edit list"}</button></div>
@@ -3078,6 +3142,8 @@ document.addEventListener("input", e=>{
 document.addEventListener("change", e=>{
   const el = e.target;
   if(el.id==="tripName"){ S.trip.name = el.value; save(); return; }
+  if(el.dataset && el.dataset.pk){ const mode = S.pack.mode==="trip"? "trip" : "local"; packTicks(mode)[el.dataset.pk] = el.checked; save(); const c = document.getElementById("packCount"); if(c){ const [d,n] = packCount(mode); c.textContent = `${d} of ${n} packed`; } const y = window.scrollY; render(); window.scrollTo(0,y); return; }
+  if(el.id==="packGrp"){ S.pack.lastGrp = el.value; save(); return; }
   if(el.dataset && el.dataset.cert){ S.certs[el.dataset.cert] = el.checked; save(); render(); return; }
   if(el.id==="cert_efr"){ S.certs.efr = el.value || null; save(); render(); return; }
   if(el.id==="med_signed"){ S.medical.signed = el.value || ""; save(); render(); return; }
@@ -3193,13 +3259,21 @@ document.addEventListener("click", async e=>{
       catch(e){ toast("That text isn't a Neutral backup"); }
       break;
     }
+    case "gearSub": MKS.sub = v; MKS.guide = null; MKS.sec = null; GE = null; GED = null; PKE = false; render(); window.scrollTo(0,0); break;
+    case "packMode": S.pack.mode = v; PKE = false; armed = null; save(); render(); break;
+    case "packReset": if(armed==="pack"){ if(S.pack.mode==="trip") S.trip = {name:S.trip.name, items:{}}; else S.pack.ticks = {}; armed = null; save(); toast("Checklist cleared"); } else armed = "pack"; render(); break;
+    case "packGrpT": { const mode = S.pack.mode==="trip"? "trip" : "local", cur = PKO[v]!==undefined? PKO[v] : (mode==="local" || PKE); PKO[v] = !cur; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
+    case "packEdit": PKE = !PKE; render(); break;
+    case "packAdd": { const el = $("#packNew"), g = $("#packGrp"); const t = el? el.value.trim() : ""; if(!t){ toast("Type an item first"); break; } const mode = S.pack.mode==="trip"? "trip" : "local"; S.pack.added[mode] = S.pack.added[mode]||[]; S.pack.added[mode].push({id:uid(), grp:g? g.value : "Other", t}); S.pack.lastGrp = g? g.value : ""; save(); render(); toast("Added"); break; }
+    case "packDel": { const mode = S.pack.mode==="trip"? "trip" : "local"; if(v.startsWith("u:")) S.pack.added[mode] = (S.pack.added[mode]||[]).filter(a=>"u:"+a.id!==v); else { S.pack.hidden[mode] = S.pack.hidden[mode]||[]; if(!S.pack.hidden[mode].includes(v)) S.pack.hidden[mode].push(v); } save(); const y = window.scrollY; render(); window.scrollTo(0,y); break; }
+    case "packRestore": { const mode = S.pack.mode==="trip"? "trip" : "local"; S.pack.hidden[mode] = []; save(); render(); toast("Restored"); break; }
     case "tripReset": if(armed==="trip"){ S.trip = {name:S.trip.name, items:{}}; armed=null; save(); toast("Checklist cleared"); } else armed="trip"; render(); break;
     case "mkOpen": { const [gid,sid] = v.split("|"); MKS.guide = gid; MKS.sec = sid; GEARQ = ""; render(); window.scrollTo(0,0); break; }
     case "gpNo": GPROMPT = null; render(); break;
     case "gpRestore": S.hiddenGuides = (S.hiddenGuides||[]).filter(x=>x!==v); GPROMPT = null; save(); render(); toast("Guide restored"); break;
     case "gpCreate": { const x = (S.gear||[]).find(y=>y.id===v); if(x){ GED = newGuideFrom(x); GPROMPT = null; GE = null; GLE = false; MKS.guide = null; MKS.sec = null; render(); window.scrollTo(0,0); } break; }
     case "ack": S.ack = 1; save(); render(); window.scrollTo(0,0); break;
-    case "noteAdd": { const el = $("#noteText"); const t = el? el.value.trim() : ""; if(!t){ toast("Type a note first"); break; } S.inbox = S.inbox||[]; { const nid = uid(); S.inbox.push({id:nid, t:today(), ts:Date.now(), text:t}); tab = "notes"; NI.scope = "diary"; NI.q = ""; NI.topic = ""; NI.just = nid; save(); render(); setTimeout(()=>{ const c = document.getElementById("coach-"+nid); if(c) window.scrollTo({top: c.getBoundingClientRect().top + window.scrollY - 90, behavior:"smooth"}); }, 60); setTimeout(()=>{ NI.just = null; const c = document.getElementById("coach-"+nid); if(c) c.style.boxShadow = ""; }, 4000); toast("Coach reply below"); } break; }
+    case "noteAdd": { const el = $("#noteText"); const t = el? el.value.trim() : ""; if(!t){ toast("Type a note first"); break; } S.inbox = S.inbox||[]; NI.exp = {}; { const nid = uid(); S.inbox.push({id:nid, t:today(), ts:Date.now(), text:t}); tab = "notes"; NI.scope = "diary"; NI.q = ""; NI.topic = ""; NI.just = nid; save(); render(); setTimeout(()=>{ const c = document.getElementById("coach-"+nid); if(c) window.scrollTo({top: c.getBoundingClientRect().top + window.scrollY - 90, behavior:"smooth"}); }, 60); setTimeout(()=>{ NI.just = null; const c = document.getElementById("coach-"+nid); if(c) c.style.boxShadow = ""; }, 4000); toast("Coach reply below"); } break; }
     case "noteFile": { const n = (S.inbox||[]).find(x=>x.id===v); const sel = document.querySelector(`[data-nd="${v}"]`); if(n && sel){ if(fileTo(sel.value, n.text)){ n.filed = {dest:sel.value, label:destLabel(sel.value), at:today()}; save(); render(); toast("Filed to "+destLabel(sel.value)); } } break; }
     case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
@@ -3218,7 +3292,7 @@ document.addEventListener("click", async e=>{
       if(g.wk){ const c = (S.wchecks||[]).find(x=>x.id===g.wk); if(c) LK.key = wkKey(c); S.fold = S.fold || {}; S.fold["weight||What worked last time"] = true; }
       if(g.tab==="notes"){ NI.scope = "diary"; NI.q = g.q||NI.q; render(); break; }
       if(g.region) S.emergency.region = g.region;
-      tab = g.tab; GE = g.gear || null; if(g.guide){ MKS.guide = g.guide; MKS.sec = g.sec || null; } else if(g.tab==="gear"){ MKS.guide = null; MKS.sec = null; }
+      tab = g.tab; GE = g.gear || null; if(g.guide){ MKS.guide = g.guide; MKS.sec = g.sec || null; MKS.sub = "guides"; } else if(g.tab==="gear"){ MKS.guide = null; MKS.sec = null; MKS.sub = g.sub || "mine"; if(g.mode) S.pack.mode = g.mode; }
       armed = null; save(); render(); window.scrollTo(0,0); break; }
     case "bcTick": S.bc = S.bc || {}; if(S.bc[v]) delete S.bc[v]; else S.bc[v] = 1; save(); { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
     case "surf": S.surf = {at:Date.now(), hrs:+v}; save(); render(); toast("No-fly timer started"); break;
@@ -3229,6 +3303,8 @@ document.addEventListener("click", async e=>{
     case "bcGroup": BC_OPEN[v] = !BC_OPEN[v]; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
     case "bcReset": S.bc = {}; save(); render(); window.scrollTo(0,0); toast("Checks reset"); break;
     case "diaryTopic": NI.topic = v; render(); break;
+    case "entryToggle": { NI.exp = NI.exp || {}; NI.exp[v] = !NI.exp[v]; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
+    case "entryAll": { NI.exp = NI.exp || {}; (S.inbox||[]).forEach(x=> NI.exp[x.id] = v==="1"); const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "coachToggle": { NI.open[v] = !NI.open[v]; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied with your gear details"); }catch(err){ prompt("Copy this text", t); } break; }
     case "jrReplyToggle": NI.reply = v || null; render(); break;
@@ -3263,7 +3339,7 @@ document.addEventListener("click", async e=>{
       else { GED.id = uid(); S.myGuides.push(GED); }
       const id = "u_"+GED.id; GED = null; MKS.guide = id; MKS.sec = null; save(); render(); window.scrollTo(0,0); toast("Guide saved"); break; }
     case "guideDel": if(armed==="guideDel"){ S.myGuides = (S.myGuides||[]).filter(x=>x.id!==GED.id); GED = null; MKS.guide = null; MKS.sec = null; armed = null; save(); render(); window.scrollTo(0,0); } else { gedSync(); armed = "guideDel"; render(); } break;
-    case "mkGuide": GE = null; MKS.guide = v || null; MKS.sec = null; render(); window.scrollTo(0,0); break;
+    case "mkGuide": GE = null; MKS.guide = v || null; MKS.sec = null; if(v!=="trip") MKS.sub = "guides"; render(); window.scrollTo(0,0); break;
     case "mkSec": MKS.sec = v; render(); window.scrollTo(0,0); break;
     case "mkTop": MKS.sec = null; render(); window.scrollTo(0,0); break;
     case "rcCalm": RC.calm = v==="1"; render(); break;
