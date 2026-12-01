@@ -1683,7 +1683,7 @@ function viewCoach(){
     <div class="panel tbl"><table><thead><tr><th>Date</th><th class="n">Lead ${U.wu()}</th><th class="n">Trim</th><th>5 m</th><th class="n">${U.ru()}</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>
   ${learnView()}
-  <div class="section"><h3>Ask Claude</h3>${aiPart}</div>`;
+  ${ai.sample? `<div class="section"><h3>Ask Claude</h3>${aiPart}</div>` : ""}`;
 }
 function learnView(){
   const L = (S.learnings||[]).slice().sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
@@ -2363,7 +2363,6 @@ function myGearHtml(){
     ${due? `<p class="small" style="color:var(--bad);margin-top:6px">${due} item${due>1?"s":""} due for service within 60 days.</p>`:""}
   </div>`;
 }
-const AI = {name:"AI", ask:"Ask AI (copy)", reply:"AI reply", answer:"the AI's answer", url:"https://claude.ai/new", open:"Open Claude.ai", where:"your AI app (ChatGPT, Claude, Gemini or any other)", hint:"Any AI chat app works. If you don't have one, Claude.ai has a free plan."};
 // ---------- Journal coach (offline, rule-based) ----------
 const COACH_RULES = [
   {k:"red", words:["numb","tingl","joint pain","rash","marbl","dizz","vertigo","chest pain","short of breath","shortness of breath","confus","weakness","paralys","can't feel","cannot feel","itchy skin","extreme fatigue","very tired after"],
@@ -2412,7 +2411,7 @@ function coachTop(text){
   if(red) out += `<div style="background:color-mix(in srgb,var(--bad) 12%,transparent);border-radius:10px;padding:10px;margin-bottom:8px"><b style="color:var(--bad)">Possible warning signs.</b> <span class="small">Oxygen, lie flat, call DAN or EMS. No more diving until a diving doctor clears you.</span><div style="margin-top:6px"><button type="button" class="btn slim" style="background:var(--bad);color:#fff" data-tab="emergency">Open SOS</button></div></div>`;
   if(nx) out += `<div style="font-size:16px;line-height:1.35"><span class="small muted" style="display:block;text-transform:uppercase;letter-spacing:.05em;font-weight:700">Next dive</span><b>${esc(nx.next)}</b></div>`;
   if(topics.length) out += `<div class="small muted" style="margin-top:6px">Tips on: ${esc(topics.slice(0,4).join(", "))}</div>`;
-  if(!out) out = `<div class="small">No topic spotted. Add detail (weighting, buoyancy, air, a gear name) or tap <b>${esc(AI.ask)}</b> for a fuller answer.</div>`;
+  if(!out) out = `<div class="small">No topic spotted. Add detail (weighting, buoyancy, air, a gear name) or tap <b>Copy</b> to ask an AI app.</div>`;
   return out;
 }
 function coachHtml(text, detailOnly){
@@ -2430,7 +2429,7 @@ function coachHtml(text, detailOnly){
   if(learn.length) parts.push(`<div><b>Related learnings you saved</b><ul>${learn.map(l=>`<li>${esc(l.title)}${l.cue?` <span class="muted">(cue: ${esc(l.cue)})</span>`:""}</li>`).join("")}</ul></div>`);
   const nx = hits.find(h=>h.next);
   if(nx && !detailOnly) parts.push(`<div><b>One change for next dive:</b> ${esc(nx.next)}</div>`);
-  if(!parts.length && !detailOnly) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>${esc(AI.ask)}</b> for a fuller answer.</div>`);
+  if(!parts.length && !detailOnly) parts.push(`<div class="small">Logged. I didn't spot a topic I have tips for. Add detail (buoyancy, trim, air, weight, a gear name...) or tap <b>Copy</b> to ask an AI app.</div>`);
   return parts.join("");
 }
 function claudeOne(n){
@@ -2613,16 +2612,11 @@ function viewNotes(){
           ${coachTop(n.text)}
           ${open && det? `<div class="small" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${det}</div>` : ""}
         </div>`; })()}
-      ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">${esc(AI.name)}</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
-      ${NI.asked===n.id? `<div class="panel" id="ask-${n.id}" style="margin-top:8px;border:2px solid var(--accent)">
-        <b>Copied. Now leave Neutral:</b>
-        <ol class="small" style="margin:6px 0 8px 18px;padding:0;line-height:1.5"><li>Open ${esc(AI.where)}.</li><li>Paste (press and hold, then Paste) and send.</li><li>Copy the reply.</li><li>Come back to Neutral, paste it in the box below and tap <b>Save reply</b>.</li></ol>
-        <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn slim" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto" href="${AI.url}" target="_blank" rel="noopener">${esc(AI.open)}</a><button type="button" class="btn slim ghost" style="flex:none;width:auto" data-act="jrAskX" data-v="">Close</button></div>
-        <p class="small muted" style="margin:6px 0 0">${esc(AI.hint)}</p></div>` : ""}
-      ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Paste ${esc(AI.answer)} here">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save reply</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
+      ${n.claude? `<div class="panel small" style="margin-right:6%;margin-top:8px;border-radius:14px 14px 14px 4px;border-color:var(--deep)"><div class="muted" style="margin-bottom:4px">Note</div>${esc(n.claude).replace(/\n/g,"<br>")}</div>` : ""}
+      ${NI.reply===n.id? `<div class="stack" style="margin-top:8px"><textarea id="replyText" rows="5" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="A follow-up, an instructor's comment, or an answer you pasted from an AI app">${esc(n.claude||"")}</textarea><div class="row"><button type="button" class="btn slim" data-act="jrSaveReply" data-v="${n.id}">Save note</button><button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="">Cancel</button></div></div>` : ""}
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-        <button type="button" class="btn slim" data-act="jrAsk" data-v="${n.id}">${esc(AI.ask)}</button>
-        <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit "+esc(AI.reply):"Add "+esc(AI.reply)}</button>
+        <button type="button" class="btn slim ghost" data-act="jrAsk" data-v="${n.id}">Copy</button>
+        <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit note":"Add note"}</button>
         <button type="button" class="btn slim ghost" data-act="noteDel" data-v="${n.id}">${armed==="nd"+n.id?"Tap again to delete":"Delete"}</button>
       </div>
       ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via AI":""}</div>`
@@ -2632,18 +2626,13 @@ function viewNotes(){
   <div class="section"><div class="panel stack">
     <textarea id="noteText" rows="4" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="How did the dive go? Gear, weighting, buoyancy, air, anything you noticed. Works offline; tap the mic to dictate."></textarea>
     <button type="button" class="btn" data-act="noteAdd">Add entry</button>
-    <p class="small muted">The coach answers straight away from your gear, weighting and saved learnings, offline. For a fuller answer, tap ${esc(AI.ask)} on an entry, leave Neutral and paste it into ${esc(AI.where)}, then paste the answer back.</p>
+    <p class="small muted">The coach answers straight away from your gear, weighting and saved learnings, offline. Copy puts an entry and your gear details on the clipboard, ready to paste into any AI app. Paste anything worth keeping back as a note on the entry.</p>
   </div></div>
   ${true? `<div class="section"><div class="seg" role="group" aria-label="Search scope" style="margin-bottom:8px">${[["diary","Diary only"],["app","Whole app"]].map(([k,l])=>`<button type="button" class="${NI.scope===k?"on":""}" data-act="srScope" data-v="${k}">${l}</button>`).join("")}</div>
     <input type="text" inputmode="search" id="diaryQ" value="${esc(NI.q)}" placeholder="${NI.scope==="app"?"Search the whole app":"Search your diary"}" style="width:100%">
     ${NI.scope==="app"? `<div class="panel" id="srBox" style="margin-top:8px">${srHtml()}</div>` : `<div class="chips" style="margin-top:8px">${[["","All"],["weight","Weighting"],["buoy","Buoyancy"],["trim","Trim"],["air","Air"],["cramp","Cramps"],["mask","Mask"],["ears","Ears"],["cold","Cold"],["current","Current"],["comp","Computers"],["reg","Regulator"],["bcd","BCD"],["swim","Swim and fitness"],["red","Warning signs"]].map(([k,l])=>`<button type="button" class="chip ${NI.topic===k?"on":""}" data-act="diaryTopic" data-v="${k}">${l}</button>`).join("")}</div>`}
     <div class="small muted" id="diaryCount" style="margin-top:6px"></div></div>` : ""}
-  ${NI.scope==="app"? "" : all.length? all.map(item).join("") : `<div class="section"><p class="small muted">No entries yet. Write about your last dive in a few lines; there's no need to log every dive.</p></div>`}
-  <div class="section"><details class="fa"><summary><b>Tidy up several entries with AI</b><span class="d">${open.length} unfiled</span></summary><div class="body stack">
-    <p class="small">Copies all unfiled entries with instructions. Paste them into your AI app, then paste the import code it sends back. Each entry is filed to Coach, Weight or the right gear item.</p>
-    <div class="row"><button type="button" class="btn slim" data-act="noteClaude" ${open.length?"":"disabled"}>Copy entries for AI</button><button type="button" class="btn slim ghost" data-act="noteImpToggle">${NI.imp?"Close import":"Paste import code"}</button></div>
-    ${NI.imp? `<textarea id="impText" rows="5" style="width:100%;font:inherit;font-size:13px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="NEUTRAL-IMPORT [ ... ]"></textarea><button type="button" class="btn slim" data-act="noteImport">Import</button>` : ""}
-  </div></details></div>`;
+  ${NI.scope==="app"? "" : all.length? all.map(item).join("") : `<div class="section"><p class="small muted">No entries yet. Write about your last dive in a few lines; there's no need to log every dive.</p></div>`}`;
 }
 function viewGear(){
   if(MKS.guide==="trip") return viewTrip();
@@ -2977,7 +2966,7 @@ function viewMe(){
   </div></div>
   <div class="section"><h3>Coach engine</h3><div class="panel small stack">
     <p><span class="pill info">Rules</span> Always on, works offline. One change per dive, safety-biased: it never removes weight after a rise at the 5 m check or a hard safety stop.</p>
-    <p><span class="pill ${ai.sample?"good":"warn"}">Claude</span> ${ai.sample? "Available here. Used only when you tap it." : "Not available in this view."}</p>
+    ${ai.sample? `<p><span class="pill good">Claude</span> Available here. Used only when you tap it.</p>` : ""}
   </div></div>
   <div class="section"><h3>Dive log</h3><div class="panel stack small"><p class="muted">Optional: your dive computer is the main log. Dives you log here feed the air-use chart and the no-fly timer.</p><div class="row"><button type="button" class="btn slim ghost" data-tab="log">Open dive log</button><button type="button" class="btn slim ghost" data-tab="dive">Log a dive</button></div></div></div>
   <div class="section"><h3>About and disclaimer</h3><div class="panel stack small">${DISCLAIMER}<p class="muted">${esc(COPYRIGHT)}</p></div></div>`;
@@ -3222,10 +3211,9 @@ document.addEventListener("click", async e=>{
     case "bcReset": S.bc = {}; save(); render(); window.scrollTo(0,0); toast("Checks reset"); break;
     case "diaryTopic": NI.topic = v; render(); break;
     case "coachToggle": { NI.open[v] = !NI.open[v]; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
-    case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied"); }catch(err){ prompt("Copy this text", t); } NI.reply = v; NI.asked = v; render(); setTimeout(()=>{ const el = document.getElementById("ask-"+v); if(el) el.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); break; }
-    case "jrAskX": NI.asked = null; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
+    case "jrAsk": { const n = (S.inbox||[]).find(x=>x.id===v); if(!n) break; const t = claudeOne(n); try{ await navigator.clipboard.writeText(t); toast("Copied with your gear details"); }catch(err){ prompt("Copy this text", t); } break; }
     case "jrReplyToggle": NI.reply = v || null; render(); break;
-    case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Reply saved"); } break; }
+    case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Note saved"); } break; }
     case "mkGuideGo": tab = "gear"; GE = null; MKS.guide = v; MKS.sec = null; render(); window.scrollTo(0,0); break;
     case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into your AI app."); }catch(err){ prompt("Copy this text", t); } break; }
     case "noteImpToggle": NI.imp = !NI.imp; render(); break;
