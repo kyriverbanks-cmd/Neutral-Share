@@ -2969,7 +2969,7 @@ function viewMe(){
     ${ai.sample? `<p><span class="pill good">Claude</span> Available here. Used only when you tap it.</p>` : ""}
   </div></div>
   <div class="section"><h3>Dive log</h3><div class="panel stack small"><p class="muted">Optional: your dive computer is the main log. Dives you log here feed the air-use chart and the no-fly timer.</p><div class="row"><button type="button" class="btn slim ghost" data-tab="log">Open dive log</button><button type="button" class="btn slim ghost" data-tab="dive">Log a dive</button></div></div></div>
-  <div class="section"><h3>About and disclaimer</h3><div class="panel stack small">${DISCLAIMER}<p class="muted">${esc(COPYRIGHT)}</p></div></div>`;
+  <div class="section"><h3>About and disclaimer</h3><div class="panel stack small">${DISCLAIMER}<p class="muted">${esc(COPYRIGHT)}</p><p class="muted">Version 13 (Dec 1, 2026)</p></div></div>`;
 }
 
 let CE = false;
@@ -3186,7 +3186,7 @@ document.addEventListener("click", async e=>{
     case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
     case "wkPick": { if(!WK) wkInit(); const [f,k] = v.split("|"); WK[f] = WK[f]===k? null : k; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
-    case "wkGear": { if(!WK) wkInit(); const g = (S.gear||[]).find(x=>x.id===v); if(!g) break; const i = WK.gear.indexOf(g.name); if(i>=0) WK.gear.splice(i,1); else WK.gear.push(g.name); const y = window.scrollY; render(); window.scrollTo(0,y); break; }
+    case "wkGear": { if(!WK) wkInit(); const g = (S.gear||[]).find(x=>x.id===v); if(!g) break; const i = WK.gear.indexOf(g.name); if(i>=0){ WK.gear.splice(i,1); if(g.type==="Fins" && WK.fins===g.name) WK.fins = ""; } else { WK.gear.push(g.name); if(g.type==="Fins") WK.fins = g.name; } const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "wkSave": { if(!WK) wkInit(); if(!WK.stop){ toast("Tap how it was at the safety stop"); break; } if(!WK.tk) WK.tk = "low";
       const c = {id:uid(), date:today(), ts:Date.now(), suit:WK.suit, tank:WK.tank, bcd:WK.bcd, boots:WK.boots, water:WK.water, fins:(WK.fins||"").trim(), gear:WK.gear.slice(), bw:S.profile.weightKg, pockets:WK.pockets||0, trim:WK.trim||0, stop:WK.stop, tk:WK.tk, desc:WK.desc, tr:WK.tr, note:(WK.note||"").trim()};
       const fb = wkFeedback(c); c.good = fb.good; c.next = fb.next; S.wchecks = S.wchecks || []; S.wchecks.push(c);
