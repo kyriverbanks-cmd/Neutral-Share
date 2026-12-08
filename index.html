@@ -233,7 +233,7 @@ ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 <script>
 (function(){
 "use strict";
-const LS = "neutral-share-v1";
+const LS = "neutral-dive-coach-v1";
 
 /* ---------- reference data ---------- */
 const SUITS = {skin:"Skin / rash guard", shorty3:"3 mm shorty", js3:"3 mm long-sleeve shorty (Neosport)", fj3:"3 mm farmer john (Neosport)", fj3sh:"Neosport farmer john + long-sleeve shorty", full3:"3 mm full", full5:"5 mm full", full7:"7 mm full", semidry:"7 mm semi-dry", dry:"Drysuit"};
@@ -446,7 +446,7 @@ const TRIP = [
     "Check tank pod working pressure matches today's cylinder",
     "Water and food before the boat, not after",
     "Check the flying-after-diving card before booking the flight home",
-    "Fresh-water rinse and dry after the last dive; cover any cut or blister before the next one",
+    "Skin check morning and evening; fresh-water rinse, dry and moisturize after the last dive",
     "Stop rule: spreading redness, warmth, swelling, red streaks or fever means no more diving and call the doctor"
   ]],
   ["Galápagos", [
@@ -500,7 +500,7 @@ const PH_CONTACTS = [
   {id:"p8", who:"Chamber, Coron: Sea Dive Resort", num:"+63 920 458 1360", sub:"Coron, Palawan"},
   {id:"p9", who:"Liveaboard operator / boat", num:"", sub:"Add before the trip, with their emergency plan and nearest chamber"}
 ];
-const DEFAULT_REGION = "us";
+const DEFAULT_REGION = "th";
 const REGIONS = [
   {k:"th", label:"Thailand", store:"contacts", seed:()=>TH_CONTACTS, note:""},
   {k:"ph", label:"Philippines", store:"ph", seed:()=>PH_CONTACTS, note:"Chamber numbers come from Philippine dive community lists dated 2023 to 2024. Confirm the nearest working chamber with the liveaboard before departure."},
@@ -573,12 +573,14 @@ const DEFAULT_CUES = ["Breathe from the diaphragm","Tuck your butt, knees bent",
 
 /* ---------- state ---------- */
 let memOnly = false;
-function defaultWbase(){ return {suit:"full3", tank:"al80", water:"salt", bcd:"jacket", boots:"", pockets:0, trim:0, date:"", note:""}; }
-function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[], wchecks:[], pack:{mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""}}; }
+function defaultWbase(){ return {suit:"shorty3", tank:"al80", water:"salt", bcd:"back", boots:"", pockets:3.2, trim:4/2.20462, date:"2026-11-12", note:"Boat blocks about 0.8 kg: 2 per weight pocket (3.2 kg / 7 lb) plus 2 x 2 lb trim. Near perfect, if anything slightly light"}; }
+function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:GEAR_SEED.map(x=>Object.assign({},x)), gearSeed:1, wchecks:[], plans:[], pack:{mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""}}; }
 function migrate(o){
   if(!Array.isArray(o.wchecks)) o.wchecks = [];
+  if(!Array.isArray(o.plans)) o.plans = [];
   if(!o.pack) o.pack = {mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""};
   if(o.wbase===undefined) o.wbase = defaultWbase();
+  if(o.wbase && Math.abs((o.wbase.pockets||0) - 3.5/2.20462) < 0.01) o.wbase.pockets = 7/2.20462;
   if(!Array.isArray(o.sigFav)) o.sigFav = DEFAULT_SIGFAV.slice();
   if(typeof o.sigLink!=="string") o.sigLink = "";
   if(!o.profile) o.profile = {heightCm:null, weightKg:null};
@@ -594,7 +596,7 @@ function migrate(o){
   if(!o.emergency.me) o.emergency.me = {name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""};
   if(!o.certs) o.certs = defaultCerts();
   if(o.certs.certV===2 || o.certs.certV===3){ (o.certs.list||[]).forEach(x=>{ const sd = CERT_SEED.find(y=>y.id===x.id); if(sd){ if(!x.date) x.date = sd.date; if(!x.no) x.no = sd.no; if(!x.note && sd.note) x.note = sd.note; } }); o.certs.certV = 4; }
-  if(o.certs.certV!==4){ o.certs.list = CERT_SEED.map(x=>Object.assign({},x)); o.certs.msd = Object.assign({},MSD_SEED); o.certs.certV = 4; }
+  if(o.certs.certV!==4){ if(!(o.certs.list||[]).length) o.certs.list = CERT_SEED.map(x=>Object.assign({},x)); if(!o.certs.msd || !Object.keys(o.certs.msd).length) o.certs.msd = Object.assign({},MSD_SEED); o.certs.rescue = true; o.certs.applied = true; o.certs.certV = 4; }
   if(!o.medical) o.medical = {signed:"", physician:false, physDate:""};
   if(o.emergency && !o.emergency.rv){
     if(o.emergency.contacts && o.emergency.contacts.some(c=>/EMS, police, fire/.test(c.who||""))){ o.emergency.us = o.emergency.contacts; o.emergency.contacts = TH_CONTACTS.map(c=>({...c})); if(!o.emergency.region || o.emergency.region==="th") o.emergency.region = "us"; }
@@ -606,6 +608,7 @@ function migrate(o){
   if(!Array.isArray(o.hiddenGuides)) o.hiddenGuides = [];
   if(!Array.isArray(o.myGuides)) o.myGuides = [];
   if(!Array.isArray(o.gear)) o.gear = [];
+  if(!o.gearSeed){ if(!o.gear.length) o.gear = GEAR_SEED.map(x=>Object.assign({},x)); o.gearSeed = 1; }
   return o;
 }
 function defaultCerts(){ return {list:CERT_SEED.map(x=>Object.assign({},x)), certV:4, msd:Object.assign({},MSD_SEED), aow:true, specs:["Enriched Air Nitrox","Peak Performance Buoyancy","Deep","Wreck","Search and Recovery"], prior:100, efr:null, rescue:false, applied:false, plan:"EFR, Rescue and the application with my instructor after the liveaboard, December 2026"}; }
@@ -861,7 +864,7 @@ async function runAI(kind){
 }
 
 /* ---------- rendering ---------- */
-const COPYRIGHT = "© 2026 Paul Banks. Shared free for personal, non-commercial use. Please don't sell, modify or republish it.";
+const COPYRIGHT = "© 2026 Paul Banks. All rights reserved. Personal use only. Do not copy, modify or redistribute.";
 const DISCLAIMER = `<p><b>Neutral is a personal reference and learning aid, made for interest and fun.</b> It is not professional advice, not a certified dive planner, and may contain errors or out-of-date information.</p>
 <p>Do not rely on it for dive planning, weighting, gas, decompression, equipment setup or medical decisions. Always follow your training, your dive computer, the maker's manuals, the dive operator's briefing and qualified medical professionals.</p>
 <p>In an emergency, call local emergency services first. You use this app at your own risk; the author accepts no responsibility for how it is used.</p>`;
@@ -871,14 +874,14 @@ function ackView(){ return `<div class="section"><h1>Before you start</h1></div>
   <p class="small muted" style="margin-top:8px">The SOS tab works without this step.</p><p class="small muted">${esc(COPYRIGHT)}</p></div>`; }
 function render(){
   $("#unitBtn").textContent = imp()? "ft · psi · lb" : "m · bar · kg";
-  const BAR = {signals:"signals", nitrox:"signals", terms:"signals", skills:"signals", dive:"today", buddy:"today", log:"me"};
+  const BAR = {signals:"signals", nitrox:"signals", terms:"signals", skills:"signals", dive:"today", buddy:"today", plan:"today", log:"me"};
   document.querySelectorAll("#tabs button").forEach(b=> b.classList.toggle("on", b.dataset.tab===(BAR[tab]||tab)));
   let banner = "";
   if(S.example) banner += `<div class="banner"><span>You're looking at three example dives.</span><button class="btn slim ghost" data-act="clearEx" type="button">Clear examples</button></div>`;
   { const bd = backupDue(); if(bd && tab!=="emergency" && tab!=="today") banner += `<div class="banner"><span>${esc(bd)}</span><button class="btn slim ghost" data-act="backupNow" type="button">Back up now</button></div>`; }
   if(memOnly) banner += `<div class="banner"><span>This browser isn't saving data. Export a backup from Me before closing.</span></div>`;
   $("#bannerSlot").innerHTML = banner;
-  const v = (!S.ack && tab!=="emergency")? ackView() : {dive:viewDive, coach:viewCoach, log:viewLog, nitrox:viewNitrox, me:viewMe, signals:viewSignals, weight:viewWeight, terms:viewTerms, notes:viewNotes, buddy:viewBuddy, today:viewToday, skills:viewSkills, emergency:viewEmergency, gear:viewGear}[tab]();
+  const v = (!S.ack && tab!=="emergency")? ackView() : {dive:viewDive, coach:viewCoach, log:viewLog, nitrox:viewNitrox, me:viewMe, signals:viewSignals, weight:viewWeight, terms:viewTerms, notes:viewNotes, buddy:viewBuddy, plan:viewPlan, today:viewToday, skills:viewSkills, emergency:viewEmergency, gear:viewGear}[tab]();
   if(!S.ack && tab!=="emergency"){ $("#view").innerHTML = v; return; }
   $("#view").innerHTML = updBar() + (["signals","nitrox","terms","skills"].includes(tab) && SG.mode!=="quiz"? refNav() : "") + v;
   autoFold();
@@ -1590,7 +1593,7 @@ function pickBase(){
   return wg || real.find(x=>x.check==="eye") || wbaseDive() || all.find(x=>x.check==="eye") || all[0] || null;
 }
 let WC = null;
-function wcInit(){ const l = sorted().find(x=>!x.example); WC = {suit:"full3", tank:(l&&l.tank)||(S.wbase&&S.wbase.tank)||"al80", water:"salt", bcd:(l&&l.bcd)||(S.wbase&&S.wbase.bcd)||"jacket", boots:""}; }
+function wcInit(){ const l = sorted().find(x=>!x.example); WC = {suit:"fj3sh", tank:(l&&l.tank)||(S.wbase&&S.wbase.tank)||"al80", water:"salt", bcd:(l&&l.bcd)||(S.wbase&&S.wbase.bcd)||"back", boots:"b65"}; }
 function wcSel(field, map, cur, attr){ return `<select ${attr}="${field}">${Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===(cur||"")?"selected":""}>${esc(typeof v==="string"?v:v.n)}</option>`).join("")}</select>`; }
 function wtTable(){
   const bw = S.profile.weightKg;
@@ -1608,7 +1611,7 @@ function wtTable(){
   const tips = `<div class="panel guide" style="margin-top:10px"><h4>Easy to forget</h4><ul>
     <li><b>Tank:</b> an aluminum tank gets about 2 kg (4 to 5 lb) lighter as you breathe it down. That is why the check is at 5 m with about 50 bar left, not at the start.</li>
     <li><b>Steel tank or a metal backplate</b> on a boat rig: about 2 kg (4 to 5 lb) less lead each. Pick them above.</li>
-    <li><b>Rental BCD:</b> a jacket BCD with its own foam floats differently from your own BCD. Treat it as a new setup and do the 5 m check.</li>
+    <li><b>Rental BCD:</b> a jacket BCD with its own foam floats differently from your Hydros. Treat it as a new setup and do the 5 m check.</li>
     <li><b>Ditchable lead:</b> keep most of it in the release pockets. Trim pockets are not ditchable, so do not let them carry more than a few pounds.</li>
     <li><b>New neoprene</b> floats most. Expect to drop some lead over the first several dives.</li>
     <li><b>Boots and fins</b> change trim more than total weight. Do the slack-leg test after any change.</li>
@@ -2197,7 +2200,7 @@ const KIT = [
 ["boots","Fourth Element Pelagic 6.5 mm","Warm boots with a real footbed",
  '<ul><li>6.5 mm neoprene with a side zip, a supportive footbed with heel and arch support, and a fin strap retainer at the heel.</li>'
  +'<li><b>Buoyancy:</b> thick boots float, and they float at your feet. The app counts about half a kilo extra lead for these against no boots, and flags trim to check.</li>'
- +'<li><b>Your left heel:</b> the hot spot you logged came from a bootie seam under the fin strap. New boots, new seams. Check the heel after the first two dives and cover early if it rubs.</li>'
+ +'<li><b>Heel hot spots:</b> a bootie seam under the fin strap is a common cause. New boots, new seams. Check your heels after the first two dives and cover early if anything rubs.</li>'
  +'<li><b>Heat:</b> 6.5 mm is warm for 28 to 30 C water. Put them on last before the giant stride, not on a sunny deck.</li>'
  +'<li><b>Care:</b> rinse inside and out, dry them inside out and out of the sun, and rinse the zip so salt does not seize it.</li></ul>',
  "pelagic boots fourth element 6.5mm footbed heel blister hot spot zip"],
@@ -2229,7 +2232,8 @@ const GUIDES = [
   {id:"s620", name:"Scubapro S620 Ti", blurb:"Second stage: knob and VIVA lever", secs:S620, url:S620_URL, urlText:"Open Scubapro's product page"},
   {id:"hydros", name:"Scubapro Hydros Pro", blurb:"Back-inflate BCD: fit, weights, trim", secs:HYD, url:HYD_URL, urlText:"Open Scubapro's product page"},
   {id:"mk25", name:"Scubapro MK25 EVO", blurb:"First stage: ports, cold water, service", secs:MK25, url:MK25_URL, urlText:"Open Scubapro's product page"},
-  {id:"peregrine", name:"Shearwater Peregrine", blurb:"Dive computer: setup, menus, use as a backup", secs:PER, url:PER_URL, urlText:"Open Shearwater's Peregrine manual (PDF)"}
+  {id:"peregrine", name:"Shearwater Peregrine", blurb:"Backup dive computer: setup, menus, matching the Mk2i", secs:PER, url:PER_URL, urlText:"Open Shearwater's Peregrine manual (PDF)"},
+  {id:"kit", name:"Suit, boots and fins", blurb:"Neosport two-piece, Pelagic boots, Seawing Supernova", secs:KIT, url:KIT_URL, urlText:"Open Scubapro's Supernova page"}
 ];
 let MKS = {guide:null, sec:null, sub:"mine"};
 let GLE = false, GED = null;
@@ -2353,6 +2357,15 @@ function viewTrip(){
   <div class="section"><p class="small muted">The SOS page has emergency numbers for Thailand, the Philippines, the USA and Ecuador (Galápagos): pick one at the top of the Call list. For any other country, add its numbers there before your first dive.</p>
   <button type="button" class="btn ghost" data-act="sos">Open SOS contacts</button></div>`;
 }
+const GEAR_SEED = [
+  {id:"g1", type:"Dive computer", name:"Garmin Descent Mk2i", serial:"", bought:"", service:"", every:"", notes:"Primary. T1 pod takes a CR123A"},
+  {id:"g2", type:"Dive computer", name:"Shearwater Peregrine", serial:"", bought:"", service:"", every:"", notes:"Backup"},
+  {id:"g3", type:"Regulator", name:"Scubapro MK25 EVO / S620 Ti", serial:"", bought:"", service:"", every:"12", notes:""},
+  {id:"g4", type:"BCD", name:"Scubapro Hydros Pro", serial:"", bought:"", service:"", every:"12", notes:""},
+  {id:"g5", type:"Wetsuit", name:"Neosport 3 mm two-piece", serial:"", bought:"", service:"", every:"", notes:"Long-sleeve shorty plus farmer john"},
+  {id:"g6", type:"Boots", name:"Fourth Element Pelagic 6.5 mm", serial:"", bought:"", service:"", every:"", notes:""},
+  {id:"g7", type:"Fins", name:"Scubapro Seawing Supernova", serial:"", bought:"", service:"", every:"", notes:"Open heel, positive buoyancy"}
+];
 const GEAR_TYPES = [["Regulator",12],["BCD",12],["Dive computer",0],["Tank",12],["Wetsuit",0],["Mask",0],["Fins",0],["Boots",0],["Light",0],["SMB and reel",0],["Other",0]];
 let GE = null, GPROMPT = null;
 const GUIDE_TOPICS = {"Regulator":["Setup","Before the dive","After the dive","Service"],"BCD":["Fit and weights","Before the dive","Care"],"Dive computer":["Settings","Before the dive","Battery and charging","Logs and updates"],"Tank":["Pressure and inspection dates","Care"],"Light":["Battery","Care"],"SMB and reel":["Deploying","Care"]};
@@ -2499,22 +2512,23 @@ function claudeOne(n){
 // ---------- Companion: Today, Reference, folding, backup ----------
 
 /* ---------- update check: compares this build with the live sw.js ---------- */
-const APP_CACHE = "neutral-share-v16-2026-12-01";
+const APP_CACHE = "neutral-v37-2026-12-08";
 const vNum = c => { const m = /-v(\d+)-/.exec(c||""); return m? +m[1] : 0; };
 let UPD = {live:null, at:0, busy:false};
 async function checkUpdate(force){
   if(UPD.busy || !navigator.onLine || location.protocol==="file:") return;
-  if(!force && Date.now()-UPD.at < 36e5) return;
+  if(!force && Date.now()-UPD.at < 6e5) return;
   UPD.busy = true;
   try{ const t = await fetch("sw.js?nc="+Date.now(), {cache:"no-store"}).then(r=> r.ok? r.text() : ""); const m = /CACHE\s*=\s*"([^"]+)"/.exec(t); if(m){ UPD.live = m[1]; UPD.at = Date.now(); const y = window.scrollY; render(); window.scrollTo(0,y); } }catch(e){}
   UPD.busy = false;
 }
 function updNewer(){ return UPD.live && vNum(UPD.live) > vNum(APP_CACHE); }
 function updBar(){ return updNewer()? `<div class="section"><div class="panel spread" style="border:2px solid var(--accent);gap:8px"><span class="small"><b>Update available (Version ${vNum(UPD.live)}).</b> Your data stays as it is.</span><button type="button" class="btn slim" style="flex:none;width:auto" data-act="doUpdate">Update</button></div></div>` : ""; }
-function verLine(){ const v = "Version "+vNum(APP_CACHE); return updNewer()? `${v}. <b>Version ${vNum(UPD.live)} is available.</b>` : UPD.live? `${v}, up to date (checked ${hm(UPD.at)}).` : `${v}. Update check runs when you open the app with a signal.`; }
+function verLine(){ return verText() + ` <button type="button" class="btn slim ghost" style="width:auto;padding:4px 10px;margin-left:4px" data-act="updCheck">Check for updates</button>`; }
+function verText(){ const v = "Version "+vNum(APP_CACHE); return updNewer()? `${v}. <b>Version ${vNum(UPD.live)} is available.</b>` : UPD.live? `${v}, up to date (checked ${hm(UPD.at)}).` : `${v}. Update check runs when you open the app with a signal.`; }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") checkUpdate(false); });
 function refNav(){ return `<div class="section"><div class="seg" role="group" aria-label="Reference">${[["signals","Signals"],["nitrox","Nitrox"],["terms","Terms"],["skills","Skills"]].map(([k,l])=>`<button type="button" class="${tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div></div>`; }
-const NOFOLD = ["emergency","notes","buddy","today"];
+const NOFOLD = ["emergency","notes","buddy","today","plan"];
 function autoFold(){
   if(NOFOLD.includes(tab) || (tab==="dive" && S.draft) || (tab==="signals" && SG.mode==="quiz")) return;
   S.fold = S.fold || {}; let first = true;
@@ -2559,6 +2573,144 @@ function surfCard(){
     <span class="small">${sf.hrs===12? "Single no-deco dive: DAN minimum 12 h." : sf.hrs===18? "Repetitive or multi-day diving: DAN minimum 18 h." : "Decompression dive: 24 h shown as a floor, not a limit."} Minimums, not guarantees. Mountain roads count as altitude.</span>
     <div class="row"><button type="button" class="btn slim ghost" data-act="surfClear">Clear timer</button></div></div>`;
 }
+
+/* ---------- Dive planner: guided questions build a saved plan ---------- */
+const CERTS = {ow:["Open Water",18], aow:["Advanced Open Water",30], deep:["Deep specialty",40], rescue:["Rescue / Master Scuba Diver",30], pro:["Divemaster or instructor",40]};
+const YN = {"":"Choose", yes:"Yes", no:"No"};
+const PL_STEPS = [
+  ["The dive", [
+    ["site","Dive site","text","e.g. Koh Tao, Chumphon Pinnacle"], ["date","Date","date"],
+    ["type","Type of dive","sel",{boat:"Boat",shore:"Shore",drift:"Drift",night:"Night",wreck:"Wreck (outside only)",other:"Other"}],
+    ["depth","Planned max depth","depth"], ["bt","Planned bottom time (min)","int"],
+    ["cert","My certification","sel",Object.fromEntries(Object.entries(CERTS).map(([k,v])=>[k,v[0]]))],
+    ["last","My last dive","sel",{"":"Choose",m1:"Within a month",m6:"1 to 6 months ago",old:"More than 6 months ago"}],
+    ["buddy","Buddy","text","name"], ["bcert","Buddy's certification","sel",Object.assign({"":"Choose"},Object.fromEntries(Object.entries(CERTS).map(([k,v])=>[k,v[0]])))]
+  ]],
+  ["Conditions", [
+    ["cur","Current","sel",{"":"Choose",none:"None",light:"Light",mod:"Moderate",strong:"Strong"}], ["curdir","Current direction or plan","text","e.g. north, drift with it"],
+    ["vis","Visibility","text","e.g. 10 m"], ["temp","Water temperature","text","e.g. 28 C"],
+    ["surf","Surface","sel",{"":"Choose",calm:"Calm",chop:"Choppy",rough:"Rough"}], ["entry","Entry and exit","text","e.g. giant stride, ladder at stern"], ["slack","Tide or slack time","text","optional"]
+  ]],
+  ["Gas", [
+    ["tank","Tank","sel",Object.fromEntries(Object.entries(TANKS).map(([k,v])=>[k,v.n]))], ["fill","Fill pressure","press"],
+    ["gas","Gas","sel",{air:"Air",ean32:"Nitrox 32%",ean36:"Nitrox 36%",other:"Other nitrox"}], ["o2","Oxygen % (if other)","int"],
+    ["rmv","My air use (RMV), if known","dec","optional"], ["res","Reserve to surface with","press"], ["turn","Turn pressure","press","leave blank for a suggestion"]
+  ]],
+  ["Limits", [
+    ["ndl","No-stop time your computer's plan mode shows at this depth (min)","int"], ["cons","Computer conservatism","text","e.g. medium, GF 40/85"],
+    ["rep","Repetitive dive today?","sel",YN], ["si","Surface interval before this dive","text","e.g. 1 h 30"], ["n24","Dives in the last 24 hours","int"]
+  ]],
+  ["Gear", [
+    ["suit","Exposure suit","sel",SUITS], ["lead","Lead","wt"],
+    ["bk","Backup computer or depth gauge","sel",YN], ["smb","SMB and reel or spool","sel",YN], ["lite","Dive light","sel",YN], ["cut","Cutting tool","sel",YN], ["sig","Whistle, mirror or locator","sel",YN]
+  ]],
+  ["Contingencies", [
+    ["lost","Lost buddy","text","e.g. search 1 min, then surface"], ["low","Low on gas or out of air","text","e.g. signal, share air, ascend together"],
+    ["cf","Computer failure","text","e.g. ascend slowly, long safety stop, sit out 24 h"], ["abort","We abort if","text","e.g. vis under 3 m, strong current, anyone uneasy"], ["drift","If we drift off","text","e.g. SMB up, stay together, wait for boat"]
+  ]],
+  ["Emergency", [
+    ["ch","Nearest chamber","text"], ["em","Local emergency number","text"], ["op","Dive operator or boat contact","text"],
+    ["ox","Oxygen on site","sel",YN], ["shore","Who on shore knows our plan","text"], ["back","Expected back by","text","e.g. 16:00"]
+  ]],
+  ["After the dive", [
+    ["fly","Flying or going to altitude","sel",{"":"Choose",no:"Not in the next 24 hours",yes:"Yes, within 24 hours"}], ["flyt","Flight or altitude time","text","optional"]
+  ]]
+];
+function plFresh(){ const l = (S.plans||[]).slice(-1)[0] || {}; return {step:0, date:today(), cert:l.cert||"aow", tank:l.tank||"al80", gas:"air", suit:l.suit||"full3", type:"boat", res:50, fill:200, rep:"", bk:l.bk||"", smb:l.smb||"", lite:"", cut:l.cut||"", sig:l.sig||"", lost:"", low:"", cf:"", abort:"", drift:""}; }
+function plO2(a){ return a.gas==="ean32"? 32 : a.gas==="ean36"? 36 : a.gas==="other"? (+a.o2||21) : 21; }
+function plMod(a){ const f = plO2(a)/100; return (1.4/f - 1)*10; }
+function plGas(a){
+  const T = TANKS[a.tank]; if(!T || !a.depth || !a.bt || !a.rmv || !a.fill) return null;
+  const rmv = imp()? a.rmv/0.0353147 : a.rmv, ata = a.depth/10 + 1;
+  const need = rmv*ata*a.bt + rmv*((ata+1)/2)*(a.depth/9) + rmv*1.5*3;
+  const end = a.fill - need/T.L;
+  return {need, end};
+}
+function plTurn(a){ if(!a.fill) return null; const r = a.res || 50; return a.fill - (a.fill - r)/3; }
+function plFlags(a){
+  const f = [], dl = a.depth;
+  if(!a.depth) f.push(["warn","No max depth entered."]);
+  if(dl > 40) f.push(["bad",`Planned depth ${U.d(dl)} ${U.du()} is beyond recreational limits (40 m / 130 ft).`]);
+  else if(a.cert && CERTS[a.cert] && dl > CERTS[a.cert][1]) f.push(["bad",`Depth is beyond the usual limit for ${CERTS[a.cert][0]} (${U.d(CERTS[a.cert][1])} ${U.du()}).`]);
+  if(a.bcert && CERTS[a.bcert] && dl > CERTS[a.bcert][1]) f.push(["bad",`Depth is beyond your buddy's usual limit (${U.d(CERTS[a.bcert][1])} ${U.du()}).`]);
+  if(a.last==="old") f.push(["warn","More than 6 months since your last dive: consider a refresher or an easy first dive."]);
+  if(a.gas!=="air"){ const m = plMod(a); if(dl && dl > m) f.push(["bad",`Planned depth is past the maximum operating depth for ${plO2(a)}% (${U.d(m)} ${U.du()} at 1.4 bar oxygen).`]); }
+  if(!a.ndl) f.push(["warn","Check the no-stop time in your computer's plan mode and enter it on the Limits step."]);
+  else if(a.bt && a.bt > a.ndl) f.push(["bad",`Bottom time ${a.bt} min is longer than your computer's no-stop time (${a.ndl} min). Shorten it or plan shallower.`]);
+  else if(a.bt && a.ndl - a.bt < 5) f.push(["warn","Less than 5 minutes of margin to the no-stop limit. Watch your computer closely."]);
+  const g = plGas(a); if(g && g.end < (a.res||50)) f.push(["bad",`Gas estimate: about ${U.p(Math.max(0,g.end))} ${U.pu()} left at the surface, below your ${U.p(a.res||50)} ${U.pu()} reserve.`]);
+  if(a.cur==="strong") f.push(["warn","Strong current: plan it as a drift or pick a sheltered site."]);
+  if(a.surf==="rough") f.push(["warn","Rough surface: check entry, exit and pickup with the crew."]);
+  if(a.rep==="yes" && /^0?\s*(h|:)?\s*[0-5]?\d\s*(m|min)?$/i.test((a.si||"").trim())) f.push(["warn","Short surface interval: an hour or more is the usual minimum between dives."]);
+  if((+a.n24||0) >= 4) f.push(["warn","Four or more dives in 24 hours: consider a rest dive or a day off."]);
+  if(["boat","drift"].includes(a.type) && a.smb!=="yes") f.push(["bad","No SMB on a boat or drift dive."]);
+  if(a.type==="night" && a.lite!=="yes") f.push(["bad","Night dive without a light: you need a primary and a backup."]);
+  if(a.bk!=="yes") f.push(["warn","No backup computer or depth gauge: if your computer fails, the dive ends."]);
+  if(!a.em) f.push(["warn","No local emergency number entered."]);
+  if(!a.ch) f.push(["warn","Nearest chamber not entered."]);
+  if(a.ox==="no") f.push(["warn","No oxygen on site."]);
+  if(!a.shore) f.push(["warn","Nobody on shore knows your plan yet."]);
+  if(a.fly==="yes") f.push(["warn","Flying within 24 hours: common guidance is at least 12 hours after a single no-stop dive and 18 hours after repeat dives or multi-day diving. Longer is safer."]);
+  if(!a.buddy) f.push(["warn","No buddy named."]);
+  return f;
+}
+function plVal(a, k, t, extra){
+  const v = a[k];
+  if(v==null || v==="") return "";
+  if(t==="depth") return `${U.d(v)} ${U.du()}`; if(t==="press") return `${U.p(v)} ${U.pu()}`; if(t==="wt") return both(v);
+  if(t==="sel") return (extra && extra[v])? (typeof extra[v]==="string"? extra[v] : extra[v].n) : v;
+  if(t==="dec") return `${v} ${U.ru()}`;
+  return String(v);
+}
+function plText(a){
+  const out = [`DIVE PLAN: ${a.site||"(site)"} · ${a.date||""}`];
+  const fl = plFlags(a); if(fl.length){ out.push("", "CHECK BEFORE DIVING"); fl.forEach(([,t])=> out.push("- "+t)); }
+  PL_STEPS.forEach(([title, fields])=>{ const rows = fields.map(([k,l,t,x])=>{ const v = plVal(a,k,t,x); return v? `${l}: ${v}` : ""; }).filter(Boolean);
+    if(title==="Gas"){ const g = plGas(a), tp = a.turn || plTurn(a); if(!a.turn && tp) rows.push(`Suggested turn pressure: ${U.p(tp)} ${U.pu()} (thirds)`); if(g) rows.push(`Gas estimate: about ${U.p(Math.max(0,g.end))} ${U.pu()} left at the surface`); if(a.gas!=="air") rows.push(`Maximum operating depth at 1.4: ${U.d(plMod(a))} ${U.du()}`); }
+    if(rows.length){ out.push("", title.toUpperCase()); rows.forEach(r=> out.push(r)); } });
+  out.push("", "Planning aid only. Your training, dive computer and the operator's briefing come first.");
+  return out.join("\n");
+}
+let PLV = null; // index of a saved plan being viewed
+function plField(a, [k,l,t,x]){
+  const val = a[k]==null? "" : a[k];
+  if(t==="sel") return `<label class="f">${esc(l)}<select data-pl="${k}" data-t="sel">${Object.entries(x).map(([o,v])=>`<option value="${o}" ${String(val)===o?"selected":""}>${esc(typeof v==="string"?v:v.n)}</option>`).join("")}</select></label>`;
+  if(t==="depth") return `<label class="f">${esc(l)} (${U.du()})<input type="number" inputmode="decimal" data-pl="${k}" data-t="depth" value="${val===""?"":U.d(val)}"></label>`;
+  if(t==="press") return `<label class="f">${esc(l)} (${U.pu()})<input type="number" inputmode="numeric" data-pl="${k}" data-t="press" value="${val===""?"":U.p(val)}" placeholder="${x?esc(x):""}"></label>`;
+  if(t==="wt") return `<label class="f">${esc(l)} (${U.wu()})<input type="number" inputmode="decimal" data-pl="${k}" data-t="wt" value="${val===""?"":U.w(val)}"></label>`;
+  if(t==="int"||t==="dec") return `<label class="f">${esc(l)}${t==="dec"?` (${U.ru()})`:""}<input type="number" inputmode="decimal" data-pl="${k}" data-t="${t}" value="${esc(val)}" placeholder="${x?esc(x):""}"></label>`;
+  if(t==="date") return `<label class="f">${esc(l)}<input type="date" data-pl="${k}" data-t="text" value="${esc(val)}"></label>`;
+  return `<label class="f">${esc(l)}<input type="text" data-pl="${k}" data-t="text" value="${esc(val)}" placeholder="${x?esc(x):""}"></label>`;
+}
+function plSummary(a, saved){
+  const fl = plFlags(a), g = plGas(a), tp = a.turn || plTurn(a);
+  return `<div class="section"><div class="panel stack" style="${fl.some(x=>x[0]==="bad")?"border:2px solid var(--bad)":""}"><b>Check before diving</b>${fl.length? fl.map(([lv,t])=>`<p class="small" style="margin:0">${lv==="bad"?'<b style="color:var(--bad)">●</b>':'<b style="color:var(--warn,#b7791f)">●</b>'} ${esc(t)}</p>`).join("") : `<p class="small" style="margin:0">Nothing flagged. Brief your buddy and enjoy the dive.</p>`}</div></div>
+  ${PL_STEPS.map(([title, fields])=>{ const rows = fields.map(f=>{ const v = plVal(a,f[0],f[2],f[3]); return v? `<div class="spread small" style="border-top:1px solid var(--line);padding:6px 0;gap:10px"><span class="muted">${esc(f[1])}</span><span style="text-align:right">${esc(v)}</span></div>` : ""; }).join("");
+    let extra = ""; if(title==="Gas"){ if(!a.turn && tp) extra += `<p class="small">Suggested turn pressure: <b>${U.p(tp)} ${U.pu()}</b> (rule of thirds).</p>`; if(g) extra += `<p class="small">Gas estimate: about <b>${U.p(Math.max(0,g.end))} ${U.pu()}</b> left at the surface (bottom time, ascent and a 3-minute stop).</p>`; if(a.gas!=="air") extra += `<p class="small">Maximum operating depth at 1.4: <b>${U.d(plMod(a))} ${U.du()}</b>.</p>`; }
+    return rows||extra? `<div class="section"><h3>${esc(title)}</h3><div class="panel">${rows}${extra}</div></div>` : ""; }).join("")}
+  <div class="section"><div class="row" style="flex-wrap:wrap;gap:6px">${saved? "" : `<button type="button" class="btn slim" data-act="plSave">Save plan</button>`}<button type="button" class="btn slim ghost" data-act="plCopy">Copy plan</button>${saved? `<button type="button" class="btn slim ghost" data-act="plReuse">Use as a new plan</button>` : `<button type="button" class="btn slim ghost" data-act="plGo" data-v="0">Edit answers</button>`}</div>
+  <p class="small muted" style="margin-top:8px">Planning aid only. Your training, your dive computer and the operator's briefing come first.</p></div>`;
+}
+function viewPlan(){
+  const plans = S.plans || [];
+  if(PLV!=null && plans[PLV]){ const a = plans[PLV];
+    return `<div class="section spread"><h1>${esc(a.site||"Dive plan")}</h1><button type="button" class="btn slim ghost" style="width:auto" data-act="plHome">All plans</button></div><p class="small muted">${esc(a.date||"")}</p>${plSummary(a, true)}`; }
+  const a = S.planDraft;
+  if(!a) return `<div class="section"><h1>Plan a dive</h1><p class="small muted">Eight short steps: the dive, conditions, gas, limits, gear, contingencies, emergency, and after the dive. You get a plan with anything risky flagged at the top.</p></div>
+    <div class="section"><button type="button" class="btn" data-act="plNew">Start a new plan</button></div>
+    ${plans.length? `<div class="section"><h3>Saved plans</h3><div class="panel">${plans.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<div class="cue" style="border-top:1px solid var(--line)"><button type="button" style="all:unset;flex:1;cursor:pointer" data-act="plOpen" data-v="${i}"><b>${esc(x.site||"Dive plan")}</b><br><span class="small muted">${esc(x.date||"")} · ${x.depth? U.d(x.depth)+" "+U.du() : ""}${plFlags(x).some(f=>f[0]==="bad")?' · <b style="color:var(--bad)">flags</b>':""}</span></button><button type="button" class="btn slim ghost" style="flex:none;width:auto;padding:4px 10px" data-act="plDel" data-v="${i}">${armed==="pl"+i?"Sure?":"✕"}</button></div>`).join("")}</div></div>` : ""}`;
+  const st = a.step|0;
+  if(st >= PL_STEPS.length) return `<div class="section spread"><h1>Your plan</h1><button type="button" class="btn slim ghost" style="width:auto" data-act="plCancel">${armed==="plc"?"Discard?":"Discard"}</button></div>${plSummary(a, false)}`;
+  const [title, fields] = PL_STEPS[st];
+  return `<div class="section spread"><h1>Plan a dive</h1><button type="button" class="btn slim ghost" style="width:auto" data-act="plCancel">${armed==="plc"?"Discard?":"Discard"}</button></div>
+    <div class="section"><div class="small muted">Step ${st+1} of ${PL_STEPS.length}</div><div style="height:6px;background:var(--line);border-radius:3px;margin:6px 0 10px"><div style="height:6px;width:${Math.round((st+1)/PL_STEPS.length*100)}%;background:var(--accent);border-radius:3px"></div></div>
+    <div class="panel stack"><b style="font-size:17px">${esc(title)}</b>${fields.map(f=>plField(a,f)).join("")}
+    ${title==="Limits"? `<p class="small muted">Use your computer's plan mode for the no-stop time. This app does not calculate decompression limits.</p>` : ""}
+    ${title==="Gas" && a.fill? `<p class="small muted">Suggested turn pressure (thirds): ${U.p(plTurn(a))} ${U.pu()}.${a.gas!=="air"? ` Maximum operating depth at 1.4: ${U.d(plMod(a))} ${U.du()}.` : ""}</p>` : ""}
+    </div>
+    <div class="row" style="margin-top:10px">${st>0? `<button type="button" class="btn ghost" data-act="plGo" data-v="${st-1}">Back</button>` : ""}<button type="button" class="btn" data-act="plGo" data-v="${st+1}">${st===PL_STEPS.length-1? "See my plan" : "Next"}</button></div>
+    ${st<PL_STEPS.length-1? `<button type="button" class="btn slim ghost" style="margin-top:8px" data-act="plGo" data-v="${PL_STEPS.length}">Skip to my plan</button>` : ""}</div>`;
+}
 function viewToday(){
   const nf = noFlyCard(), sc = surfCard();
   const done = Object.keys(S.bc||{}).length, all = CHECKS.reduce((a,g)=>a+g.items.length,0);
@@ -2572,6 +2724,7 @@ function viewToday(){
   ${nf? `<div class="section">${nf}</div>` : ""}${sc? `<div class="section">${sc}</div>` : ""}
   ${bd? `<div class="section"><div class="caution"><b>Backup.</b> ${esc(bd)} <button type="button" class="btn slim" style="margin-top:6px" data-act="saveFile">Save backup file</button></div></div>` : ""}
   <div class="section"><button type="button" class="btn" data-tab="buddy">Predive and buddy checks <span class="small" style="opacity:.8">${done}/${all}</span></button></div>
+  <div class="section"><button type="button" class="btn ghost" data-tab="plan">Plan a dive${S.planDraft? ` <span class="small" style="opacity:.8">continue step ${Math.min((S.planDraft.step|0)+1, PL_STEPS.length)}</span>` : ""}</button></div>
   <div class="section"><div class="panel stack">
     <textarea id="noteText" rows="3" style="width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--ink)" placeholder="Quick diary entry: how did the dive go?"></textarea>
     <div class="row"><button type="button" class="btn slim" data-act="noteAdd" data-v="today">Add to diary</button><button type="button" class="btn slim ghost" data-tab="notes">Open diary</button></div>
@@ -2596,6 +2749,7 @@ function appSearch(q){
   const terms = String(q||"").toLowerCase().split(/\s+/).filter(Boolean); if(!terms.length) return [];
   const out = [], add = (area, title, text, go)=>{ const hay = (title+" "+text).toLowerCase(); if(terms.every(t=>hay.includes(t))){ const low = String(text).toLowerCase(); let i = -1; terms.forEach(t=>{ const j = low.indexOf(t); if(j>=0 && (i<0||j<i)) i = j; }); out.push({area, title, snip: i<0? String(text).slice(0,110) : (i>40?"\u2026":"")+String(text).slice(Math.max(0,i-40), Math.max(0,i-40)+130), go}); } };
   (S.inbox||[]).forEach(n=> add("Diary", fmtD(n.t), n.text+" "+(n.claude||""), {tab:"notes", q:terms.join(" ")}));
+  (S.plans||[]).forEach((a,i)=> add("Dive plans", (a.site||"Dive plan")+" · "+(a.date||""), [a.site,a.buddy,a.type,a.ch,a.op,a.entry].join(" "), {tab:"plan", plan:i}));
   (S.wchecks||[]).forEach(c=> add("Weight checks", fmtD(c.date)+": "+both((c.pockets||0)+(c.trim||0))+", "+({sank:"sank",right:"just right",floaty:"floaty"}[c.stop]||""), [wkSetup(c), c.fins, (c.gear||[]).join(" "), c.note].join(" "), {tab:"weight", wk:c.id}));
   (S.learnings||[]).forEach(l=> add("Coach learnings", l.title||"", (l.text||"")+" "+(l.cue||""), {tab:"coach"}));
   (S.gear||[]).forEach(g=> add("My gear", g.name||g.type, [g.type,g.serial,g.notes,(g.log||[]).map(x=>x.text).join(" ")].join(" "), {tab:"gear", gear:g.id}));
@@ -2664,7 +2818,7 @@ function importCode(raw){
     let dest = ["learning","progress","weight"].includes(e.to)? e.to : "learning";
     if(e.to==="gear"){ const name = String(e.gear||"").toLowerCase(); const g = (S.gear||[]).find(x=>String(x.name||"").toLowerCase()===name) || (S.gear||[]).find(x=> gearTokens(x.name).some(w=>name.includes(w))); dest = g? "gear:"+g.id : "learning"; }
     const txt = (e.to==="gear"||e.to==="weight") && e.title? e.title+": "+(e.text||"") : (e.text||"");
-    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"AI"}; }
+    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"Claude"}; }
   });
   return n;
 }
@@ -2699,7 +2853,7 @@ function viewNotes(){
         <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit note":"Add note"}</button>
         <button type="button" class="btn slim ghost" data-act="noteDel" data-v="${n.id}">${armed==="nd"+n.id?"Tap again to delete":"Delete"}</button>
       </div>
-      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via AI":""}</div>`
+      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via Claude":""}</div>`
         : `<div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><select data-nd="${n.id}" style="flex:1;min-width:0">${dests.map(d=>`<option value="${esc(d.k)}" ${d.k===sug?"selected":""}>${esc(d.label)}</option>`).join("")}</select><button type="button" class="btn slim" style="flex:none;width:auto" data-act="noteFile" data-v="${n.id}">File it</button></div>`}
     </div>` : ""}</div></div>`; };
   return `<div class="section spread"><h1>Dive diary</h1><button type="button" class="btn slim ghost" data-tab="coach">Done</button></div>
@@ -3161,6 +3315,9 @@ document.addEventListener("change", e=>{
   if(el.id==="coachKey"){ coachKey = el.value; render(); }
   if(el.id==="wc_cal"){ WC.cal = el.checked; render(); return; }
   if(el.dataset && el.dataset.wk){ if(!WK) wkInit(); const f = el.dataset.wk; if(f==="bw"){ const n = num(el.value); S.profile.weightKg = n==null? null : U.wIn(n); save(); } else if(["pockets","trim"].includes(f)){ const n = num(el.value); WK[f] = n==null? 0 : U.wIn(n); } else WK[f] = el.value; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); return; }
+  if(el.dataset && el.dataset.pl && S.planDraft){ const k = el.dataset.pl, t = el.dataset.t; let v = el.value;
+    if(t==="depth"){ const n = num(v); v = n==null? "" : U.dIn(n); } else if(t==="press"){ const n = num(v); v = n==null? "" : U.pIn(n); } else if(t==="wt"){ const n = num(v); v = n==null? "" : U.wIn(n); } else if(t==="int"||t==="dec"){ const n = num(v); v = n==null? "" : n; }
+    S.planDraft[k] = v; save(); if(t==="sel" || k==="fill" || k==="gas"){ const y = window.scrollY; render(); window.scrollTo(0,y); } return; }
   if(el.id==="lkKey"){ LK.key = el.value; const y = window.scrollY; render(); window.scrollTo(0,y); return; }
   if(el.id==="wc_bw"){ const n = num(el.value); S.profile.weightKg = n==null? null : U.wIn(n); save(); render(); return; }
   if(el.dataset && el.dataset.wc){ WC[el.dataset.wc] = el.value; render(); return; }
@@ -3277,7 +3434,17 @@ document.addEventListener("click", async e=>{
     case "noteFile": { const n = (S.inbox||[]).find(x=>x.id===v); const sel = document.querySelector(`[data-nd="${v}"]`); if(n && sel){ if(fileTo(sel.value, n.text)){ n.filed = {dest:sel.value, label:destLabel(sel.value), at:today()}; save(); render(); toast("Filed to "+destLabel(sel.value)); } } break; }
     case "noteDel": if(armed==="nd"+v){ S.inbox = (S.inbox||[]).filter(x=>x.id!==v); armed = null; save(); } else armed = "nd"+v; render(); break;
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
+    case "updCheck": { toast("Checking..."); await checkUpdate(true); toast(updNewer()? "Update available" : (UPD.live? "You're up to date" : "Couldn't check. Need a signal.")); break; }
     case "doUpdate": { toast("Updating..."); try{ const r = await navigator.serviceWorker.getRegistration(); if(r) await r.update(); }catch(e){} location.reload(); break; }
+    case "plNew": S.planDraft = plFresh(); PLV = null; save(); render(); window.scrollTo(0,0); break;
+    case "plGo": if(S.planDraft){ S.planDraft.step = +v; save(); } render(); window.scrollTo(0,0); break;
+    case "plCancel": if(armed==="plc"){ S.planDraft = null; armed = null; save(); } else armed = "plc"; render(); break;
+    case "plSave": if(S.planDraft){ const a = Object.assign({}, S.planDraft); delete a.step; a.saved = Date.now(); S.plans = S.plans || []; S.plans.push(a); if(S.plans.length > 30) S.plans.shift(); S.planDraft = null; PLV = S.plans.length-1; save(); render(); window.scrollTo(0,0); toast("Plan saved"); } break;
+    case "plCopy": { const a = PLV!=null? (S.plans||[])[PLV] : S.planDraft; if(!a) break; const t = plText(a); try{ await navigator.clipboard.writeText(t); toast("Plan copied"); }catch(err){ prompt("Copy this text", t); } break; }
+    case "plOpen": PLV = +v; render(); window.scrollTo(0,0); break;
+    case "plHome": PLV = null; render(); window.scrollTo(0,0); break;
+    case "plReuse": { const a = (S.plans||[])[PLV]; if(!a) break; S.planDraft = Object.assign({}, a, {step:0, date:today()}); delete S.planDraft.saved; PLV = null; save(); render(); window.scrollTo(0,0); break; }
+    case "plDel": if(armed==="pl"+v){ S.plans.splice(+v,1); armed = null; save(); } else armed = "pl"+v; render(); break;
     case "wkPick": { if(!WK) wkInit(); const [f,k] = v.split("|"); WK[f] = WK[f]===k? null : k; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "wkGear": { if(!WK) wkInit(); const g = (S.gear||[]).find(x=>x.id===v); if(!g) break; const i = WK.gear.indexOf(g.name); if(i>=0){ WK.gear.splice(i,1); if(g.type==="Fins" && WK.fins===g.name) WK.fins = ""; } else { WK.gear.push(g.name); if(g.type==="Fins") WK.fins = g.name; } const y = window.scrollY; render(); window.scrollTo(0,y); break; }
     case "wkSave": { if(!WK) wkInit(); if(!WK.stop){ toast("Tap how it was at the safety stop"); break; } if(!WK.tk) WK.tk = "low";
@@ -3289,6 +3456,7 @@ document.addEventListener("click", async e=>{
     case "wkLoad": { const c = (S.wchecks||[]).find(x=>x.id===v); if(!c) break; wkInit(); Object.assign(WK, {suit:c.suit, tank:c.tank, bcd:c.bcd, boots:c.boots||"", water:c.water, fins:c.fins||"", gear:(c.gear||[]).slice(), pockets:(c.good? c.pockets : c.next.pockets)||0, trim:(c.good? c.trim : c.next.trim)||0, bw:S.profile.weightKg, last:null}); S.fold = S.fold || {}; S.fold["weight||Weight check"] = true; render(); window.scrollTo(0,0); toast("Setup loaded"); break; }
     case "wkDel": if(armed==="wk"+v){ S.wchecks = (S.wchecks||[]).filter(x=>x.id!==v); if(WK && WK.last===v) WK.last = null; armed = null; save(); } else armed = "wk"+v; { const y = window.scrollY; render(); window.scrollTo(0,y); } break;
     case "srGo": { const r = NI.res[+v]; if(!r) break; const g = r.go;
+      if(g.plan!=null){ PLV = g.plan; }
       if(g.wk){ const c = (S.wchecks||[]).find(x=>x.id===g.wk); if(c) LK.key = wkKey(c); S.fold = S.fold || {}; S.fold["weight||What worked last time"] = true; }
       if(g.tab==="notes"){ NI.scope = "diary"; NI.q = g.q||NI.q; render(); break; }
       if(g.region) S.emergency.region = g.region;
@@ -3310,7 +3478,7 @@ document.addEventListener("click", async e=>{
     case "jrReplyToggle": NI.reply = v || null; render(); break;
     case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Note saved"); } break; }
     case "mkGuideGo": tab = "gear"; GE = null; MKS.guide = v; MKS.sec = null; render(); window.scrollTo(0,0); break;
-    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into your AI app."); }catch(err){ prompt("Copy this text", t); } break; }
+    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a chat with Claude."); }catch(err){ prompt("Copy this text", t); } break; }
     case "noteImpToggle": NI.imp = !NI.imp; render(); break;
     case "noteImport": { const el = $("#impText"); try{ const n = importCode(el? el.value : ""); NI.imp = false; save(); render(); toast(n+" item"+(n===1?"":"s")+" filed"); }catch(err){ toast("That code didn't read. Paste the whole reply from Claude."); } break; }
     case "gearAdd": GE = "new"; render(); break;
