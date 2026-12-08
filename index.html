@@ -233,7 +233,7 @@ ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 <script>
 (function(){
 "use strict";
-const LS = "neutral-dive-coach-v1";
+const LS = "neutral-share-v1";
 
 /* ---------- reference data ---------- */
 const SUITS = {skin:"Skin / rash guard", shorty3:"3 mm shorty", js3:"3 mm long-sleeve shorty (Neosport)", fj3:"3 mm farmer john (Neosport)", fj3sh:"Neosport farmer john + long-sleeve shorty", full3:"3 mm full", full5:"5 mm full", full7:"7 mm full", semidry:"7 mm semi-dry", dry:"Drysuit"};
@@ -446,7 +446,7 @@ const TRIP = [
     "Check tank pod working pressure matches today's cylinder",
     "Water and food before the boat, not after",
     "Check the flying-after-diving card before booking the flight home",
-    "Skin check morning and evening; fresh-water rinse, dry and moisturize after the last dive",
+    "Fresh-water rinse and dry after the last dive; cover any cut or blister before the next one",
     "Stop rule: spreading redness, warmth, swelling, red streaks or fever means no more diving and call the doctor"
   ]],
   ["Galápagos", [
@@ -500,7 +500,7 @@ const PH_CONTACTS = [
   {id:"p8", who:"Chamber, Coron: Sea Dive Resort", num:"+63 920 458 1360", sub:"Coron, Palawan"},
   {id:"p9", who:"Liveaboard operator / boat", num:"", sub:"Add before the trip, with their emergency plan and nearest chamber"}
 ];
-const DEFAULT_REGION = "th";
+const DEFAULT_REGION = "us";
 const REGIONS = [
   {k:"th", label:"Thailand", store:"contacts", seed:()=>TH_CONTACTS, note:""},
   {k:"ph", label:"Philippines", store:"ph", seed:()=>PH_CONTACTS, note:"Chamber numbers come from Philippine dive community lists dated 2023 to 2024. Confirm the nearest working chamber with the liveaboard before departure."},
@@ -573,14 +573,13 @@ const DEFAULT_CUES = ["Breathe from the diaphragm","Tuck your butt, knees bent",
 
 /* ---------- state ---------- */
 let memOnly = false;
-function defaultWbase(){ return {suit:"shorty3", tank:"al80", water:"salt", bcd:"back", boots:"", pockets:3.2, trim:4/2.20462, date:"2026-11-12", note:"Boat blocks about 0.8 kg: 2 per weight pocket (3.2 kg / 7 lb) plus 2 x 2 lb trim. Near perfect, if anything slightly light"}; }
-function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:GEAR_SEED.map(x=>Object.assign({},x)), gearSeed:1, wchecks:[], plans:[], pack:{mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""}}; }
+function defaultWbase(){ return {suit:"full3", tank:"al80", water:"salt", bcd:"jacket", boots:"", pockets:0, trim:0, date:"", note:""}; }
+function blank(){ return {wbase:defaultWbase(), v:1, units:"metric", profile:{heightCm:null, weightKg:null}, cues:DEFAULT_CUES.slice(), dives:[], draft:null, example:false, sigFav:DEFAULT_SIGFAV.slice(), sigLink:"", skills:{queue:[], log:[], custom:[]}, emergency:{contacts: DEFAULT_CONTACTS.map(c=>Object.assign({}, c)), me:{name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""}}, backup:{at:null, dives:0}, trip:{name:"", items:{}}, learnings:SEED_LEARNINGS.map(x=>Object.assign({},x)), seedL:SEED_V, certs:defaultCerts(), medical:{signed:"", physician:false, physDate:""}, incident:{active:null, past:[]}, inbox:[], hiddenGuides:[], myGuides:[], gear:[], wchecks:[], plans:[], pack:{mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""}}; }
 function migrate(o){
   if(!Array.isArray(o.wchecks)) o.wchecks = [];
   if(!Array.isArray(o.plans)) o.plans = [];
   if(!o.pack) o.pack = {mode:"local", ticks:{}, hidden:{local:[],trip:[]}, added:{local:[],trip:[]}, lastGrp:""};
   if(o.wbase===undefined) o.wbase = defaultWbase();
-  if(o.wbase && Math.abs((o.wbase.pockets||0) - 3.5/2.20462) < 0.01) o.wbase.pockets = 7/2.20462;
   if(!Array.isArray(o.sigFav)) o.sigFav = DEFAULT_SIGFAV.slice();
   if(typeof o.sigLink!=="string") o.sigLink = "";
   if(!o.profile) o.profile = {heightCm:null, weightKg:null};
@@ -596,7 +595,7 @@ function migrate(o){
   if(!o.emergency.me) o.emergency.me = {name:"", blood:"", allergies:"", meds:"", cert:"", kin:"", kinPhone:"", insurer:"", policy:"", doctor:"", notes:""};
   if(!o.certs) o.certs = defaultCerts();
   if(o.certs.certV===2 || o.certs.certV===3){ (o.certs.list||[]).forEach(x=>{ const sd = CERT_SEED.find(y=>y.id===x.id); if(sd){ if(!x.date) x.date = sd.date; if(!x.no) x.no = sd.no; if(!x.note && sd.note) x.note = sd.note; } }); o.certs.certV = 4; }
-  if(o.certs.certV!==4){ if(!(o.certs.list||[]).length) o.certs.list = CERT_SEED.map(x=>Object.assign({},x)); if(!o.certs.msd || !Object.keys(o.certs.msd).length) o.certs.msd = Object.assign({},MSD_SEED); o.certs.rescue = true; o.certs.applied = true; o.certs.certV = 4; }
+  if(o.certs.certV!==4){ o.certs.list = CERT_SEED.map(x=>Object.assign({},x)); o.certs.msd = Object.assign({},MSD_SEED); o.certs.certV = 4; }
   if(!o.medical) o.medical = {signed:"", physician:false, physDate:""};
   if(o.emergency && !o.emergency.rv){
     if(o.emergency.contacts && o.emergency.contacts.some(c=>/EMS, police, fire/.test(c.who||""))){ o.emergency.us = o.emergency.contacts; o.emergency.contacts = TH_CONTACTS.map(c=>({...c})); if(!o.emergency.region || o.emergency.region==="th") o.emergency.region = "us"; }
@@ -608,7 +607,6 @@ function migrate(o){
   if(!Array.isArray(o.hiddenGuides)) o.hiddenGuides = [];
   if(!Array.isArray(o.myGuides)) o.myGuides = [];
   if(!Array.isArray(o.gear)) o.gear = [];
-  if(!o.gearSeed){ if(!o.gear.length) o.gear = GEAR_SEED.map(x=>Object.assign({},x)); o.gearSeed = 1; }
   return o;
 }
 function defaultCerts(){ return {list:CERT_SEED.map(x=>Object.assign({},x)), certV:4, msd:Object.assign({},MSD_SEED), aow:true, specs:["Enriched Air Nitrox","Peak Performance Buoyancy","Deep","Wreck","Search and Recovery"], prior:100, efr:null, rescue:false, applied:false, plan:"EFR, Rescue and the application with my instructor after the liveaboard, December 2026"}; }
@@ -864,7 +862,7 @@ async function runAI(kind){
 }
 
 /* ---------- rendering ---------- */
-const COPYRIGHT = "© 2026 Paul Banks. All rights reserved. Personal use only. Do not copy, modify or redistribute.";
+const COPYRIGHT = "© 2026 Paul Banks. Shared free for personal, non-commercial use. Please don't sell, modify or republish it.";
 const DISCLAIMER = `<p><b>Neutral is a personal reference and learning aid, made for interest and fun.</b> It is not professional advice, not a certified dive planner, and may contain errors or out-of-date information.</p>
 <p>Do not rely on it for dive planning, weighting, gas, decompression, equipment setup or medical decisions. Always follow your training, your dive computer, the maker's manuals, the dive operator's briefing and qualified medical professionals.</p>
 <p>In an emergency, call local emergency services first. You use this app at your own risk; the author accepts no responsibility for how it is used.</p>`;
@@ -1593,7 +1591,7 @@ function pickBase(){
   return wg || real.find(x=>x.check==="eye") || wbaseDive() || all.find(x=>x.check==="eye") || all[0] || null;
 }
 let WC = null;
-function wcInit(){ const l = sorted().find(x=>!x.example); WC = {suit:"fj3sh", tank:(l&&l.tank)||(S.wbase&&S.wbase.tank)||"al80", water:"salt", bcd:(l&&l.bcd)||(S.wbase&&S.wbase.bcd)||"back", boots:"b65"}; }
+function wcInit(){ const l = sorted().find(x=>!x.example); WC = {suit:"full3", tank:(l&&l.tank)||(S.wbase&&S.wbase.tank)||"al80", water:"salt", bcd:(l&&l.bcd)||(S.wbase&&S.wbase.bcd)||"jacket", boots:""}; }
 function wcSel(field, map, cur, attr){ return `<select ${attr}="${field}">${Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===(cur||"")?"selected":""}>${esc(typeof v==="string"?v:v.n)}</option>`).join("")}</select>`; }
 function wtTable(){
   const bw = S.profile.weightKg;
@@ -1611,7 +1609,7 @@ function wtTable(){
   const tips = `<div class="panel guide" style="margin-top:10px"><h4>Easy to forget</h4><ul>
     <li><b>Tank:</b> an aluminum tank gets about 2 kg (4 to 5 lb) lighter as you breathe it down. That is why the check is at 5 m with about 50 bar left, not at the start.</li>
     <li><b>Steel tank or a metal backplate</b> on a boat rig: about 2 kg (4 to 5 lb) less lead each. Pick them above.</li>
-    <li><b>Rental BCD:</b> a jacket BCD with its own foam floats differently from your Hydros. Treat it as a new setup and do the 5 m check.</li>
+    <li><b>Rental BCD:</b> a jacket BCD with its own foam floats differently from your own BCD. Treat it as a new setup and do the 5 m check.</li>
     <li><b>Ditchable lead:</b> keep most of it in the release pockets. Trim pockets are not ditchable, so do not let them carry more than a few pounds.</li>
     <li><b>New neoprene</b> floats most. Expect to drop some lead over the first several dives.</li>
     <li><b>Boots and fins</b> change trim more than total weight. Do the slack-leg test after any change.</li>
@@ -1620,7 +1618,56 @@ function wtTable(){
     <li><b>Lungs:</b> a relaxed breath at the check. A big held breath hides about 1 to 2 kg (2 to 4 lb).</li></ul></div>`;
   return `<div class="section"><h3>Quick table by suit</h3>${body}${tips}</div>`;
 }
-function viewWeight(){ return `<div class="section"><h1>Weighting</h1><p class="small muted">After a dive, record what you wore and how it went. Before a dive, look up what worked last time or get a starting number for a new setup.</p></div>${wkView()}${wkLookup()}${calcView()}`; }
+
+/* ---------- Weight for any diver (shared app): uses only what is entered here, nothing saved ---------- */
+let AD = {bw:null, build:"avg", exp:"some", suit:"full3", hood:false, tank:"al80", bcd:"jacket", boots:"b3", water:"salt"};
+const AD_BUILD = {slim:["Slim / muscular",0.85], avg:["Average",1], heavy:["Heavier build",1.15]};
+const AD_EXP = {new:["New (under 25 dives)",1], some:["Some experience",0], exp:["Experienced",-0.5]};
+function adCalc(a){
+  if(!a.bw) return null;
+  const [pct, add] = SUIT_PCT[a.suit] || [.06,0];
+  const lines = [];
+  let kg = a.bw*pct*AD_BUILD[a.build][1] + add;
+  lines.push(`${SUITS[a.suit]}: about ${both(Math.round((a.bw*pct+add)*2)/2)} for this body weight`);
+  if(a.build!=="avg") lines.push(`${AD_BUILD[a.build][0]}: ${a.build==="slim"?"less":"more"} lead (body fat floats, muscle sinks)`);
+  if(a.hood){ kg += 0.5; lines.push(`Hood and gloves: add ${U.wtxt(0.5)}`); }
+  if(BOOT_KG[a.boots]){ kg += BOOT_KG[a.boots]; }
+  if(TANKS[a.tank] && TANKS[a.tank].steel){ kg -= 2; lines.push(`Steel tank: remove ${U.wtxt(2)}`); }
+  if(a.bcd==="bpw"){ kg -= 2; lines.push(`Metal backplate: remove ${U.wtxt(2)}`); }
+  if(a.water==="fresh"){ const f = freshOff(a.bw); kg -= f; lines.push(`Fresh water: remove ${U.wtxt(f)}`); }
+  const e = AD_EXP[a.exp][1]; if(e){ kg += e; lines.push(e>0? `New diver: add ${U.wtxt(1)} (higher breathing volume, more air in the BCD)` : `Experienced: ${U.wtxt(0.5)} less (calmer breathing)`); }
+  const step = imp()? 2/2.20462 : 0.5;
+  const tot = Math.max(0, Math.round(kg/step)*step), lo = Math.max(0, tot - (imp()? 2/2.20462 : 1)), hi = tot + (imp()? 2/2.20462 : 1);
+  const trimOk = a.bcd!=="jacket", trim = trimOk? Math.round(tot*0.25/step)*step : 0;
+  return {tot, lo, hi, trim, pockets: Math.max(0, tot-trim), lines, trimOk};
+}
+function adSel(f, map, cur){ return `<select data-ad="${f}">${Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===cur?"selected":""}>${esc(Array.isArray(v)? v[0] : (typeof v==="string"? v : v.n))}</option>`).join("")}</select>`; }
+function adText(r){ return `Starting weight: ${both(r.tot)} (range ${U.w(r.lo)}-${U.w(r.hi)} ${U.wu()}).${r.trimOk? ` Weight pockets ${both(r.pockets)}, trim pockets ${both(r.trim)}.` : ""}
+Setup: ${SUITS[AD.suit]}${AD.hood?" with hood and gloves":""}, ${(TANKS[AD.tank]||{}).n}, ${BCDS[AD.bcd]}, ${AD.water==="fresh"?"fresh":"salt"} water.
+Check it: at the surface, with an empty BCD and a normal breath held, float at eye level. On the dive, at the safety stop with a near-empty tank, you should hover without adding air. Adjust in small steps.
+Rule of thumb only. Your instructor and your own checks set the real number.`; }
+function adView(){
+  const r = adCalc(AD);
+  return `<div class="section"><h3>Weight for any diver</h3>
+    <div class="panel stack">
+      <p class="small muted">Enter the diver's details for a starting weight. Uses only what you enter here, not your own history, and nothing is saved.</p>
+      <div class="grid2"><label class="f">Body weight (${U.wu()})<input type="number" inputmode="decimal" data-ad="bw" value="${AD.bw==null?"":U.w(AD.bw)}" placeholder="required"></label><label class="f">Build${adSel("build",AD_BUILD,AD.build)}</label></div>
+      <label class="f">Experience${adSel("exp",AD_EXP,AD.exp)}</label>
+      <label class="f">Exposure suit${adSel("suit",SUITS,AD.suit)}</label>
+      <label class="cue"><input type="checkbox" data-ad="hood" ${AD.hood?"checked":""}><span>Hood and gloves</span></label>
+      <div class="grid2"><label class="f">Tank${adSel("tank",TANKS,AD.tank)}</label><label class="f">BCD${adSel("bcd",BCDS,AD.bcd)}</label></div>
+      <div class="grid2"><label class="f">Boots${adSel("boots",BOOTS,AD.boots)}</label><label class="f">Water${adSel("water",{salt:"Salt",fresh:"Fresh"},AD.water)}</label></div>
+    </div>
+    <div class="coachcard" style="margin-top:10px"><span class="eyebrow">Starting weight</span>
+      ${r? `<div class="gear">${both(r.tot)}</div>
+      <p class="small">Range ${U.w(r.lo)} to ${U.w(r.hi)} ${U.wu()}.${r.trimOk? ` Weight pockets ${both(r.pockets)}, trim pockets ${both(r.trim)}.` : " Jacket BCD: all in the weight pockets or belt."}</p>
+      <ul class="xfer">${r.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+      <p class="small"><b>Check it:</b> at the surface, empty BCD, normal breath held, the diver floats at eye level. At the safety stop with a near-empty tank, they hover without adding air.</p>
+      <p class="small muted">Rule of thumb only. The diver's instructor and their own checks set the real number.</p>
+      <div class="row"><button type="button" class="btn slim" data-act="adCopy">Copy for the diver</button><button type="button" class="btn slim ghost" data-act="adClear">Clear</button></div>` : `<p>Enter the diver's body weight.</p>`}
+    </div></div>`;
+}
+function viewWeight(){ return `<div class="section"><h1>Weighting</h1><p class="small muted">A starting weight for any diver, plus your own weight checks and history.</p></div>${adView()}${wkView()}${wkLookup()}${calcView()}`; }
 function calcView(){
   if(!WC) wcInit();
   const b = S.wbase || {}, kb = wbaseDive();
@@ -1648,14 +1695,13 @@ function calcView(){
     out = `<div class="coachcard"><span class="eyebrow">Starting weight</span>${e!=null? `<div class="gear">About ${both(e)} total</div><p class="small muted">From your body weight. Enter a known weighting below for a better number.</p>` : `<p>Enter your body weight above, or a known weighting below.</p>`}</div>`;
   }
   const est = estimate(WC);
-  return `<div class="section"><h3>Calculator</h3><div class="panel stack">
-    <p class="small muted">What lead to start with for a setup, without starting a dive.</p>
+  return `<div class="section"><h3>Your own setup</h3><div class="panel stack">
+    <p class="small muted">Your starting lead, using your own weight checks and known weighting.</p>
     <label class="f">Your body weight (${U.wu()})<input type="number" inputmode="decimal" id="wc_bw" value="${S.profile.weightKg==null?"":U.w(S.profile.weightKg)}" placeholder="needed for the table"></label>
     <label class="f">Exposure suit${wcSel("suit",SUITS,WC.suit,"data-wc")}</label>
     <div class="grid2"><label class="f">Tank${wcSel("tank",TANKS,WC.tank,"data-wc")}</label><label class="f">BCD${wcSel("bcd",BCDS,WC.bcd,"data-wc")}</label></div>
     <div class="grid2"><label class="f">Boots${wcSel("boots",BOOTS,WC.boots,"data-wc")}</label><label class="f">Water${wcSel("water",{salt:"Salt",fresh:"Fresh"},WC.water,"data-wc")}</label></div>
-  </div></div>
-  <div class="section">${out}${base && est!=null? `<p class="small muted" style="margin-top:8px">Body-weight rule of thumb for the same setup: about ${both(est)}.</p>`:""}</div>
+  </div><div style="margin-top:10px">${out}${base && est!=null? `<p class="small muted" style="margin-top:8px">Body-weight rule of thumb for the same setup: about ${both(est)}.</p>`:""}</div></div>
   ${wtTable()}
   <div class="section"><details class="fa"${kb?"":" open"}><summary><b>Your known weighting</b><span class="small muted">${kb? `${U.w(totalW(kb.weights))} ${U.wu()}`:"Edit"}</span></summary><div class="panel stack" style="margin-top:8px">
     <p class="small muted">A setup where your weight is right. Used whenever you have no confirmed logged dive to work from.</p>
@@ -2200,7 +2246,7 @@ const KIT = [
 ["boots","Fourth Element Pelagic 6.5 mm","Warm boots with a real footbed",
  '<ul><li>6.5 mm neoprene with a side zip, a supportive footbed with heel and arch support, and a fin strap retainer at the heel.</li>'
  +'<li><b>Buoyancy:</b> thick boots float, and they float at your feet. The app counts about half a kilo extra lead for these against no boots, and flags trim to check.</li>'
- +'<li><b>Heel hot spots:</b> a bootie seam under the fin strap is a common cause. New boots, new seams. Check your heels after the first two dives and cover early if anything rubs.</li>'
+ +'<li><b>Your left heel:</b> the hot spot you logged came from a bootie seam under the fin strap. New boots, new seams. Check the heel after the first two dives and cover early if it rubs.</li>'
  +'<li><b>Heat:</b> 6.5 mm is warm for 28 to 30 C water. Put them on last before the giant stride, not on a sunny deck.</li>'
  +'<li><b>Care:</b> rinse inside and out, dry them inside out and out of the sun, and rinse the zip so salt does not seize it.</li></ul>',
  "pelagic boots fourth element 6.5mm footbed heel blister hot spot zip"],
@@ -2232,8 +2278,7 @@ const GUIDES = [
   {id:"s620", name:"Scubapro S620 Ti", blurb:"Second stage: knob and VIVA lever", secs:S620, url:S620_URL, urlText:"Open Scubapro's product page"},
   {id:"hydros", name:"Scubapro Hydros Pro", blurb:"Back-inflate BCD: fit, weights, trim", secs:HYD, url:HYD_URL, urlText:"Open Scubapro's product page"},
   {id:"mk25", name:"Scubapro MK25 EVO", blurb:"First stage: ports, cold water, service", secs:MK25, url:MK25_URL, urlText:"Open Scubapro's product page"},
-  {id:"peregrine", name:"Shearwater Peregrine", blurb:"Backup dive computer: setup, menus, matching the Mk2i", secs:PER, url:PER_URL, urlText:"Open Shearwater's Peregrine manual (PDF)"},
-  {id:"kit", name:"Suit, boots and fins", blurb:"Neosport two-piece, Pelagic boots, Seawing Supernova", secs:KIT, url:KIT_URL, urlText:"Open Scubapro's Supernova page"}
+  {id:"peregrine", name:"Shearwater Peregrine", blurb:"Dive computer: setup, menus, use as a backup", secs:PER, url:PER_URL, urlText:"Open Shearwater's Peregrine manual (PDF)"}
 ];
 let MKS = {guide:null, sec:null, sub:"mine"};
 let GLE = false, GED = null;
@@ -2357,15 +2402,6 @@ function viewTrip(){
   <div class="section"><p class="small muted">The SOS page has emergency numbers for Thailand, the Philippines, the USA and Ecuador (Galápagos): pick one at the top of the Call list. For any other country, add its numbers there before your first dive.</p>
   <button type="button" class="btn ghost" data-act="sos">Open SOS contacts</button></div>`;
 }
-const GEAR_SEED = [
-  {id:"g1", type:"Dive computer", name:"Garmin Descent Mk2i", serial:"", bought:"", service:"", every:"", notes:"Primary. T1 pod takes a CR123A"},
-  {id:"g2", type:"Dive computer", name:"Shearwater Peregrine", serial:"", bought:"", service:"", every:"", notes:"Backup"},
-  {id:"g3", type:"Regulator", name:"Scubapro MK25 EVO / S620 Ti", serial:"", bought:"", service:"", every:"12", notes:""},
-  {id:"g4", type:"BCD", name:"Scubapro Hydros Pro", serial:"", bought:"", service:"", every:"12", notes:""},
-  {id:"g5", type:"Wetsuit", name:"Neosport 3 mm two-piece", serial:"", bought:"", service:"", every:"", notes:"Long-sleeve shorty plus farmer john"},
-  {id:"g6", type:"Boots", name:"Fourth Element Pelagic 6.5 mm", serial:"", bought:"", service:"", every:"", notes:""},
-  {id:"g7", type:"Fins", name:"Scubapro Seawing Supernova", serial:"", bought:"", service:"", every:"", notes:"Open heel, positive buoyancy"}
-];
 const GEAR_TYPES = [["Regulator",12],["BCD",12],["Dive computer",0],["Tank",12],["Wetsuit",0],["Mask",0],["Fins",0],["Boots",0],["Light",0],["SMB and reel",0],["Other",0]];
 let GE = null, GPROMPT = null;
 const GUIDE_TOPICS = {"Regulator":["Setup","Before the dive","After the dive","Service"],"BCD":["Fit and weights","Before the dive","Care"],"Dive computer":["Settings","Before the dive","Battery and charging","Logs and updates"],"Tank":["Pressure and inspection dates","Care"],"Light":["Battery","Care"],"SMB and reel":["Deploying","Care"]};
@@ -2512,7 +2548,7 @@ function claudeOne(n){
 // ---------- Companion: Today, Reference, folding, backup ----------
 
 /* ---------- update check: compares this build with the live sw.js ---------- */
-const APP_CACHE = "neutral-v37-2026-12-08";
+const APP_CACHE = "neutral-share-v19-2026-12-08";
 const vNum = c => { const m = /-v(\d+)-/.exec(c||""); return m? +m[1] : 0; };
 let UPD = {live:null, at:0, busy:false};
 async function checkUpdate(force){
@@ -2818,7 +2854,7 @@ function importCode(raw){
     let dest = ["learning","progress","weight"].includes(e.to)? e.to : "learning";
     if(e.to==="gear"){ const name = String(e.gear||"").toLowerCase(); const g = (S.gear||[]).find(x=>String(x.name||"").toLowerCase()===name) || (S.gear||[]).find(x=> gearTokens(x.name).some(w=>name.includes(w))); dest = g? "gear:"+g.id : "learning"; }
     const txt = (e.to==="gear"||e.to==="weight") && e.title? e.title+": "+(e.text||"") : (e.text||"");
-    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"Claude"}; }
+    if(fileTo(dest, txt, e.title, e.cue)){ n++; const src = (S.inbox||[]).find(x=>x.id===e.id); if(src) src.filed = {dest, label:destLabel(dest), at:today(), via:"AI"}; }
   });
   return n;
 }
@@ -2853,7 +2889,7 @@ function viewNotes(){
         <button type="button" class="btn slim ghost" data-act="jrReplyToggle" data-v="${n.id}">${n.claude?"Edit note":"Add note"}</button>
         <button type="button" class="btn slim ghost" data-act="noteDel" data-v="${n.id}">${armed==="nd"+n.id?"Tap again to delete":"Delete"}</button>
       </div>
-      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via Claude":""}</div>`
+      ${n.filed? `<div class="small muted" style="margin-top:6px">Filed to ${esc(n.filed.label)}${n.filed.via?" via AI":""}</div>`
         : `<div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><select data-nd="${n.id}" style="flex:1;min-width:0">${dests.map(d=>`<option value="${esc(d.k)}" ${d.k===sug?"selected":""}>${esc(d.label)}</option>`).join("")}</select><button type="button" class="btn slim" style="flex:none;width:auto" data-act="noteFile" data-v="${n.id}">File it</button></div>`}
     </div>` : ""}</div></div>`; };
   return `<div class="section spread"><h1>Dive diary</h1><button type="button" class="btn slim ghost" data-tab="coach">Done</button></div>
@@ -3315,6 +3351,7 @@ document.addEventListener("change", e=>{
   if(el.id==="coachKey"){ coachKey = el.value; render(); }
   if(el.id==="wc_cal"){ WC.cal = el.checked; render(); return; }
   if(el.dataset && el.dataset.wk){ if(!WK) wkInit(); const f = el.dataset.wk; if(f==="bw"){ const n = num(el.value); S.profile.weightKg = n==null? null : U.wIn(n); save(); } else if(["pockets","trim"].includes(f)){ const n = num(el.value); WK[f] = n==null? 0 : U.wIn(n); } else WK[f] = el.value; WK.last = null; const y = window.scrollY; render(); window.scrollTo(0,y); return; }
+  if(el.dataset && el.dataset.ad){ const f = el.dataset.ad; if(f==="bw"){ const n = num(el.value); AD.bw = n==null? null : U.wIn(n); } else if(f==="hood") AD.hood = el.checked; else AD[f] = el.value; const y = window.scrollY; render(); window.scrollTo(0,y); return; }
   if(el.dataset && el.dataset.pl && S.planDraft){ const k = el.dataset.pl, t = el.dataset.t; let v = el.value;
     if(t==="depth"){ const n = num(v); v = n==null? "" : U.dIn(n); } else if(t==="press"){ const n = num(v); v = n==null? "" : U.pIn(n); } else if(t==="wt"){ const n = num(v); v = n==null? "" : U.wIn(n); } else if(t==="int"||t==="dec"){ const n = num(v); v = n==null? "" : n; }
     S.planDraft[k] = v; save(); if(t==="sel" || k==="fill" || k==="gas"){ const y = window.scrollY; render(); window.scrollTo(0,y); } return; }
@@ -3436,6 +3473,8 @@ document.addEventListener("click", async e=>{
     case "srScope": NI.scope = v; NI.topic = ""; render(); setTimeout(()=>{ const el = $("#diaryQ"); if(el) el.focus(); },0); break;
     case "updCheck": { toast("Checking..."); await checkUpdate(true); toast(updNewer()? "Update available" : (UPD.live? "You're up to date" : "Couldn't check. Need a signal.")); break; }
     case "doUpdate": { toast("Updating..."); try{ const r = await navigator.serviceWorker.getRegistration(); if(r) await r.update(); }catch(e){} location.reload(); break; }
+    case "adCopy": { const r = adCalc(AD); if(!r) break; const t = adText(r); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it in a message."); }catch(err){ prompt("Copy this text", t); } break; }
+    case "adClear": AD = {bw:null, build:"avg", exp:"some", suit:"full3", hood:false, tank:"al80", bcd:"jacket", boots:"b3", water:"salt"}; render(); window.scrollTo(0,0); break;
     case "plNew": S.planDraft = plFresh(); PLV = null; save(); render(); window.scrollTo(0,0); break;
     case "plGo": if(S.planDraft){ S.planDraft.step = +v; save(); } render(); window.scrollTo(0,0); break;
     case "plCancel": if(armed==="plc"){ S.planDraft = null; armed = null; save(); } else armed = "plc"; render(); break;
@@ -3478,7 +3517,7 @@ document.addEventListener("click", async e=>{
     case "jrReplyToggle": NI.reply = v || null; render(); break;
     case "jrSaveReply": { const n = (S.inbox||[]).find(x=>x.id===v); const el = $("#replyText"); if(n && el){ n.claude = el.value.trim(); NI.reply = null; save(); render(); toast("Note saved"); } break; }
     case "mkGuideGo": tab = "gear"; GE = null; MKS.guide = v; MKS.sec = null; render(); window.scrollTo(0,0); break;
-    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into a chat with Claude."); }catch(err){ prompt("Copy this text", t); } break; }
+    case "noteClaude": { const t = claudeExport(); try{ await navigator.clipboard.writeText(t); toast("Copied. Paste it into your AI app."); }catch(err){ prompt("Copy this text", t); } break; }
     case "noteImpToggle": NI.imp = !NI.imp; render(); break;
     case "noteImport": { const el = $("#impText"); try{ const n = importCode(el? el.value : ""); NI.imp = false; save(); render(); toast(n+" item"+(n===1?"":"s")+" filed"); }catch(err){ toast("That code didn't read. Paste the whole reply from Claude."); } break; }
     case "gearAdd": GE = "new"; render(); break;
